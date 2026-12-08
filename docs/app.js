@@ -481,6 +481,11 @@
   // ---------- REKAP PSAS ----------
   var btnRekap = $('btnRekap');
   if (btnRekap) btnRekap.addEventListener('click', function () { location.hash = '#/rekap'; });
+  var btnHome = $('btnHome');
+  if (btnHome) btnHome.addEventListener('click', function () {
+    if (location.hash === '' || location.hash === '#/' || location.hash === '#') { goHome(); window.scrollTo(0, 0); }
+    else location.hash = '#/';
+  });
   function goRekap() {
     setView('rekap');
     var box = $('view-rekap');

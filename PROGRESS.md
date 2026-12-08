@@ -2,7 +2,7 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 9 (LJO V.2.5 - REKAP PSAS dengan tab Rekap Kirim + Rekap Nilai, deployment @11).
+Terakhir diperbarui: Sesi 9 (LJO V.2.6 - ikon Home di header, deployment @12).
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
@@ -172,6 +172,9 @@ Perubahan:
 
 Deploy: @11 (ID sama).
 
+### Sesi 9c - LJO V.2.6 (ikon Home)
+Masalah: setelah membuka REKAP PSAS, pengguna tidak bisa kembali ke halaman LJO tanpa mengedit URL. Perbaikan: tombol ikon rumah (`#btnHome`, kelas `home-btn`) di samping judul LJO pada header, di kedua frontend. Klik -> `#/` (jika sudah di home, `goHome()` dan scroll ke atas). Perubahan: `gas/Index.html`, `docs/index.html`, `docs/app.js`, `docs/style.css` (`.title-row`, `.home-btn`). Deploy: @12 (ID sama).
+
 ## 4. Keputusan Desain Penting
 
 1. **LJO = input jawaban dari kertas.** Tidak ada teks soal, tidak ada sheet soal.
@@ -291,5 +294,6 @@ Rekomendasi operasional:
 | @6 | LJO V.2.2 (layout jawaban + KUNCI + cache) | Lembar jawaban grid, select HP, sheet KUNCI, cache REKAP, waitLock 60s (ID lama) |
 | @7-@8 | tidak tercatat | Kemungkinan terkait pembuatan deployment ID baru |
 | @9 | LJO V.2.3 (mode perbaikan) | ID BARU `AKfycbyvy-su0k0g...`; INFO baris 6 + guard `mulaiUjian` |
+| @12 | LJO V.2.6 (ikon Home) | ID sama; tombol Home di header; akses perlu dicek Anyone |
 | @11 | LJO V.2.5 (REKAP PSAS 2 tab) | ID sama; Rekap Nilai per siswa; akses perlu dicek Anyone |
 | @10 | LJO V.2.4 (REKAP PSAS) | ID sama; action `getRekapPublik` (agregat saja, tanpa data siswa); akses perlu di-set Anyone dan diuji Incognito |

@@ -146,6 +146,10 @@
     header .header-text { flex: 1; min-width: 0; }
     .header-btn { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .3px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
     .header-btn:active { background: rgba(255,255,255,.32); }
+    .title-row { display: flex; align-items: center; gap: 10px; }
+    .home-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); cursor: pointer; }
+    .home-btn:active { background: rgba(255,255,255,.32); }
+    @media (hover: hover) { .home-btn:hover { background: rgba(255,255,255,.32); } }
     @media (hover: hover) { .header-btn:hover { background: rgba(255,255,255,.32); border-color: rgba(255,255,255,.7); } }
 
     /* REKAP PSAS view */
@@ -179,7 +183,7 @@
 <body>
 <header>
   <div class="header-text">
-    <h1 id="hTitle">LJO</h1>
+    <div class="title-row"><h1 id="hTitle">LJO</h1><button id="btnHome" class="home-btn" type="button" title="Kembali ke Home" aria-label="Kembali ke Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button></div>
     <div class="sub"><b id="hSub">Lembar Jawaban Online</b> &middot; <span id="hSekolah">SMPN 2 Karawang Barat</span></div>
   </div>
   <button id="btnRekap" class="header-btn" type="button" title="Lihat Rekap PSAS">REKAP PSAS</button>
@@ -678,6 +682,11 @@
   // ---------- REKAP PSAS ----------
   var btnRekap = $('btnRekap');
   if (btnRekap) btnRekap.addEventListener('click', function () { location.hash = '#/rekap'; });
+  var btnHome = $('btnHome');
+  if (btnHome) btnHome.addEventListener('click', function () {
+    if (location.hash === '' || location.hash === '#/' || location.hash === '#') { goHome(); window.scrollTo(0, 0); }
+    else location.hash = '#/';
+  });
 
   function goRekap() {
     setView('rekap');

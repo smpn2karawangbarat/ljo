@@ -38,7 +38,7 @@ Karena jawaban berasal dari kertas, **teks soal tidak ditampilkan** dan **tidak 
 
 ### 2.1 Halaman REKAP PSAS (baru)
 
-Tombol **REKAP PSAS** ada di header (kanan blok judul LJO) di kedua frontend. Klik -> route `#/rekap`. Halaman punya dua tab sticky: **Rekap Kirim** dan **Rekap Nilai**.
+Tombol **REKAP PSAS** ada di header (kanan blok judul LJO) di kedua frontend. Klik -> route `#/rekap`. Halaman punya dua tab sticky: **Rekap Kirim** dan **Rekap Nilai**. Ikon **Home** (rumah) di samping judul LJO pada header mengembalikan ke halaman utama dari halaman mana pun.
 
 - Sumber data: sheet `REKAP` (jumlah submit per kelas dan mapel), `DATA-PESERTA` (jumlah siswa per kelas), `JADWAL` (daftar mapel, agar mapel yang belum dikerjakan tetap tampil).
 - Dibagi per **Tingkat** (7, 8, 9). Tab **Rekap Kirim**: tiap tingkat punya dua tabel pivot (baris = kelas, kolom = mapel, ada baris TOTAL di bawah, tanpa kolom total di kanan). Nilai 0 ditampilkan strip `-` (merah muda):
@@ -101,7 +101,7 @@ ljo/
 | Script ID | `1mRZ7R1Lpo3c-H0BbRU1goIhiXuJouxUFxxynkaWg4UUY8WBs86rkegTq` |
 | Deployment ID | `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w` (ID lama `AKfycbzpLS6d...` sudah tidak dipakai) |
 | URL Web App | `https://script.google.com/macros/s/AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w/exec` |
-| Versi aktif | `@11` (LJO V.2.5 - REKAP PSAS 2 tab) |
+| Versi aktif | `@12` (LJO V.2.6 - ikon Home) |
 | Akun Google | `smpnduakarawangbarat@gmail.com` |
 
 ### Kebijakan URL Stabil (penting - sudah ditanam di Google Sites)
