@@ -1,0 +1,255 @@
+# LJO - Lembar Jawaban Online
+
+Web App **Google Apps Script** untuk **memindahkan jawaban ujian manual (kertas) ke lembar jawaban digital**. Siswa mengerjakan di kertas, lalu membuka LJO di HP dan memasukkan jawaban (A/B/C/D) untuk direkap oleh guru.
+
+Sekolah: **SMPN 2 Karawang Barat** | Kegiatan: **PSAS Ganjil 2026**
+
+---
+
+## 1. Tujuan Aplikasi
+
+LJO **bukan** ujian online. Alurnya:
+
+1. Siswa mengerjakan ujian **di kertas**.
+2. HP dikumpulkan, dibagikan setelah ujian selesai.
+3. Siswa membuka link LJO (juga ditanam di Google Sites), memilih namanya.
+4. Siswa **memindahkan jawaban dari kertas** ke aplikasi: nomor 1..N, pilihan A/B/C/D.
+5. Kirim -> tersimpan di sheet `REKAP` untuk diperiksa/direkap guru.
+6. **Penilaian (Score) = fitur tahap berikutnya**, belum aktif.
+
+Karena jawaban berasal dari kertas, **teks soal tidak ditampilkan** dan **tidak perlu** disimpan di sheet.
+
+---
+
+## 2. Alur di Aplikasi
+
+- Pilih **Tingkat** -> **Kelas** -> klik nama (atau cari nama via autocomplete).
+- **Halaman Detail Siswa**: NIPD, NAMA, KLS, EMAIL_BELAJAR, NISN, L/P, TTL, RUANG, NO-PESERTA, AGAMA + **tabel Jadwal**.
+- Klik **Kerjakan** pada mapel:
+  - Di luar window -> modal **"Mapel di Luar Jadwal"**.
+  - Sudah pernah submit -> modal **"Anda sudah mengerjakan Mapel ini"**.
+  - Masih ada progres -> **Lanjutkan** (resume).
+- **Halaman Ujian**: NAMA & KLS, mapel + jumlah soal, soal berpaginasi (nomor + A/B/C/D), pilihan **HP yg digunakan**, tombol Kirim.
+- **Validasi**: soal kosong ditolak (nomor ditampilkan), HP wajib dipilih.
+- Setelah sukses: perangkat bebas dipakai siswa lain (tidak ada device lock).
+
+---
+
+## 3. Tech Stack
+
+| Komponen | Detail |
+|---|---|
+| Runtime | Google Apps Script (V8) |
+| Deploy tool | `clasp` v3.4.1 |
+| Frontend | HTML Service (`Index.html`), vanilla JS SPA (hash routing) + CSS |
+| Sumber data | Google Sheets: `DATA-PESERTA`, `JADWAL`, `INFO`, `REKAP` |
+| Progres | `PropertiesService`, key `LJO_PROGRESS_<nopes>` |
+| Locking | `LockService` saat tulis `REKAP` |
+| Timezone | `Asia/Jakarta` (semua waktu ditampilkan **WIB**) |
+
+---
+
+## 4. Struktur Proyek
+
+```
+PSAS/
+|-- .clasp.json          # Konfigurasi clasp (scriptId)
+|-- appsscript.json      # Manifest Apps Script (webapp, timezone, runtime)
+|-- Kode.js              # Server-side (semua logika LJO)
+|-- Index.html           # UI Web App (SPA: home / detail / exam)
+|-- README.md            # Dokumentasi ini
+|-- PROGRESS.md          # Catatan progres & handover
+```
+
+---
+
+## 5. Identitas Deployment (URL STABIL)
+
+| Item | Nilai |
+|---|---|
+| Script ID | `1mRZ7R1Lpo3c-H0BbRU1goIhiXuJouxUFxxynkaWg4UUY8WBs86rkegTq` |
+| Deployment ID | `AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g` |
+| URL Web App | `https://script.google.com/macros/s/AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g/exec` |
+| Versi aktif | `@5` (LJO V.2.1) |
+| Akun Google | `smpnduakarawangbarat@gmail.com` |
+
+### Kebijakan URL Stabil (penting - sudah ditanam di Google Sites)
+- Selalu `clasp deploy --deploymentId <ID di atas>` -> memperbarui deployment **yang sama**, URL tidak berubah.
+- JANGAN: archive deployment, buat **New deployment** dari UI, atau hapus deployment.
+- Jika perlu versi baru lewat UI: **Edit deployment yang sama -> New version -> Deploy**.
+- `clasp push` tidak mengubah URL.
+- Setelah setiap deploy, setelan **akses** perlu di-set ulang ke `Anyone` (perilaku clasp), tetapi **URL tetap**.
+- `doGet()` memakai `XFrameOptionsMode.ALLOWALL` sehingga aman di-embed di Google Sites.
+
+---
+
+## 6. Konfigurasi (`CONFIG` di `Kode.js`)
+
+```js
+var CONFIG = {
+  SPREADSHEET_ID: '',
+  SHEET: { PESERTA: 'DATA-PESERTA', JADWAL: 'JADWAL', INFO: 'INFO', REKAP: 'REKAP' },
+  TOLERANCE_MINUTES: 120,               // fallback bila INFO!B5 kosong
+  HP_OPTIONS: ['Sendiri','Teman','Pengawas','Sekolah','Lainnya'],
+  OPTIONS: ['A','B','C','D'],
+  SEARCH_LIMIT: 15,
+  DEFAULTS: { /* title, subtitle, sekolah, kegiatan, petunjuk */ }
+};
+```
+
+---
+
+## 7. Skema Sheet
+
+### 7.1 `DATA-PESERTA`
+```
+No | NIPD | NAMA | KLS | EMAIL_BELAJAR | PASS | VALUE | NISN | L/P | TTL | RUANG |
+NO-PESERTA | TK | Pararel | TL | LAHIR | AGAMA | Photo | AKHIR | MEJA | Urut
+```
+| Kolom | Dipakai untuk | Varian |
+|---|---|---|
+| `NAMA` | Nama | `NAMA`, `Nama` |
+| `KLS` | Filter tingkat/kelas | `KLS`, `KELAS`, `Kelas` |
+| `EMAIL_BELAJAR` | Email ke REKAP | `EMAIL_BELAJAR`, `EMAIL BELAJAR`, `EMAIL` |
+| `NO-PESERTA` | Identitas (URL + REKAP) | `NO-PESERTA`, `NO PESERTA`, `NO_PESERTA`, `NO.PESERTA` |
+| `NIPD`,`NISN`,`L/P`,`TTL`,`RUANG`,`AGAMA` | Info Detail | nama sama |
+
+Format `KLS`: `7.A`..`7.J`, `8.A`..`8.J`, `9.A`..`9.J`. Tingkat diturunkan otomatis.
+
+### 7.2 `JADWAL`
+Kolom: `NO`, `HARI, TANGGAL`, `WAKTU`, `JAM KE`, `MATA PELAJARAN`, `JUMLAH SOAL`, `PERHALAMAN`, `KODE MAPEL`.
+
+- `KODE MAPEL` (kolom H) dipakai untuk mencocokkan kunci di sheet `KUNCI` (pasangan `KODE MAPEL` + `TINGKAT`).
+
+- `HARI, TANGGAL` boleh **Date object** (dari Sheets) atau teks `Senin, 7-12-26` / `7/12/2026`. Ditampilkan sebagai **`Senin, 7 Des 2026`**.
+- `WAKTU` boleh teks `07.00 - 08.30`, `07.00-08.30`, atau satu jam `07.00`. Ditampilkan sebagai **`07.00 - 08.30 WIB`**.
+- `JUMLAH SOAL` & `PERHALAMAN` menentukan paginasi (40 soal / 10 -> 4 halaman).
+
+### 7.3 `KUNCI`
+Sheet terpisah untuk kunci jawaban (untuk fitur penilaian berikutnya).
+
+Kolom: `NO`, `KODE MAPEL`, `TINGKAT`, `MATA PELAJARAN`, `KUNCI`.
+
+- `KUNCI` = string pipe-delimited, contoh `C|B|B|A|...` (satu huruf per soal).
+- Baris dengan multi-jawaban (mis. `A+B+C`) **di-skip** oleh `parseKunci_()` sampai dikoreksi.
+- Relasi ke JADWAL lewat pasangan **`KODE MAPEL` + `TINGKAT`**.
+- File referensi CSV tersedia di `KUNCI.csv` (33 baris = 11 mapel x 3 tingkat).
+
+Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IPS, ING, PJK, MTK, INF. SENI MUSIK/TARI/RUPA tidak dipakai (digabung ke SBP).
+
+### 7.4 `INFO`
+| Sel | Isi | Contoh |
+|---|---|---|
+| A1 | Judul | `LJO` |
+| A2 | Sub judul | `Lembar Jawaban Online` |
+| A3 / B3 | Label / Nama Sekolah | `Nama Sekolah :` / `SMPN 2 Karawang Barat` |
+| A4 / B4 | Label / Kegiatan | `Kegiatan:` / `PSAS Ganjil 2026` |
+| A5 / B5 / C5 | `Toleransi:` / angka / satuan | `Toleransi:` / `120` / `Menit` |
+| A6+ | Petunjuk tambahan | bebas |
+
+**Satuan toleransi:** `Menit` (x1), `Jam` (x60), `Hari` (x1440). Jika B5 kosong/tidak valid -> fallback `CONFIG.TOLERANCE_MINUTES` (120 menit).
+
+### 7.5 `REKAP` (auto-create)
+| # | Kolom | Sumber |
+|---|---|---|
+| 1 | Timestamp | waktu submit (`yyyy-MM-dd HH:mm:ss`) |
+| 2 | Email Address | = Email_Belajar |
+| 3 | Score | kosong (fitur berikutnya) |
+| 4 | Nama Lengkap | `NAMA` |
+| 5 | Nomor Peserta | `NO-PESERTA` |
+| 6 | Kelas | `KLS` |
+| 7 | Email_Belajar | `EMAIL_BELAJAR` |
+| 8 | Mata Pelajaran | JADWAL |
+| 9 | Mulai | klik Kerjakan (server time) |
+| 10 | Jawaban | `A|B|C|...` pipe-delimited |
+| 11 | HP yg digunakan | `HP_OPTIONS` |
+| 12 | Selesai | waktu submit |
+
+---
+
+## 8. Validasi & Aturan
+
+| Aturan | Implementasi |
+|---|---|
+| Window jadwal | `now in [start, end + toleransi]`; `start`/`end` dari tanggal + jam JADWAL |
+| Waktu acuan | **Server** (bukan jam HP siswa) |
+| Anti-dobel | Cek `REKAP` pada (NO-PESERTA, Mata Pelajaran) |
+| Resume | Progres disimpan per mapel; masuk lagi -> lanjut, `Mulai` tetap |
+| Soal kosong | Submit ditolak, nomor kosong ditampilkan |
+| HP wajib | Submit ditolak bila belum dipilih |
+| Multi-siswa | Tidak ada device lock; identitas = NO-PESERTA |
+
+---
+
+## 9. Fitur (Status)
+
+| # | Fitur | Status |
+|---|---|---|
+| 1 | Branding LJO dari sheet INFO | OK |
+| 2 | Filter Tingkat -> Kelas -> Siswa | OK |
+| 3 | Autocomplete nama | OK |
+| 4 | Detail Siswa (10 kolom) | OK |
+| 5 | Tabel Jadwal + status + aksi | OK |
+| 6 | Format tanggal Indonesia & waktu WIB | OK |
+| 7 | Toleransi dinamis dari `INFO!B5:C5` | OK |
+| 8 | Modal Luar Jadwal / Sudah Mengerjakan | OK |
+| 9 | Ujian A/B/C/D berpaginasi | OK |
+| 10 | Resume progres | OK |
+| 11 | HP wajib + validasi soal kosong | OK |
+| 12 | Simpan ke REKAP | OK |
+| 13 | Mobile-first UI | OK |
+| 14 | Teks soal | TIDAK DIPERLUKAN (input dari kertas) |
+| 15 | Score / penilaian | BELUM (fitur berikutnya) |
+
+---
+
+## 10. Alur Fungsi Server
+
+| Fungsi | Peran |
+|---|---|
+| `doGet(e)` | Serve `Index.html` (ALLOWALL untuk Sites) |
+| `ss_`, `sheet_`, `readTable_` | Akses spreadsheet |
+| `getInfo()` | INFO + toleransi terhitung |
+| `getToleranceMs_()` | Toleransi dalam ms |
+| `toDate_`, `formatTanggalIndo_` | Date -> `Senin, 7 Des 2026` |
+| `parseTimeRange_`, `formatWaktuRange_` | `07.00 - 08.30` -> `07.00 - 08.30 WIB` |
+| `pesertaCtx_`, `siswaFromRow_` | Baca DATA-PESERTA |
+| `getTingkat`, `getKelas`, `getSiswa`, `searchSiswa` | Filter/cari |
+| `getSiswaByNopes_` | Lookup No Peserta |
+| `getJadwal()` | Jadwal + window + format tanggal/waktu |
+| `rekapSheet_`, `getSubmittedMapels_` | REKAP |
+| `getDetailLengkap(nopes)` | Detail + status mapel |
+| `mulaiUjian`, `saveProgress`, `submitUjian` | Inti ujian |
+| `debugJadwal`, `debugInfo`, `test*` | Diagnosa di editor |
+
+---
+
+## 11. Deploy
+
+```bash
+clasp push --force
+clasp deploy --deploymentId AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g --description "<desc>"
+```
+
+Setelah deploy: **Deploy -> Manage deployments -> Edit -> Execute as: Me, Who has access: Anyone -> Deploy**, lalu uji Incognito.
+
+---
+
+## 12. Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Tanggal tampil `Mon Dec 07 2026 00:00:00 GMT+0700` | Data lama / cache browser | Versi ini sudah memformat; hard refresh Incognito |
+| Waktu tampil `07.00 - 21.30` (aneh) | Nilai WAKTU berupa Date object dengan jam aneh | Jalankan `debugJadwal()` di editor, lihat tipe & nilai |
+| Selalu "Mapel di Luar Jadwal" | Tanggal/jam JADWAL tidak terbaca | Cek format; lihat `debugJadwal()` |
+| "Anda memerlukan akses" | Akses deployment bukan Anyone | Set ulang akses |
+| "Kolom JADWAL tidak ditemukan" | Header kurang | Lengkapi header wajib |
+| "Script standalone: isi SPREADSHEET_ID" | Script tidak bound | Isi `CONFIG.SPREADSHEET_ID` |
+
+---
+
+## 13. Kepemilikan
+
+Internal sekolah. Akun: `smpnduakarawangbarat@gmail.com`.
+
+Lihat `PROGRESS.md` untuk riwayat & handover.
