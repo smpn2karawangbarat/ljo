@@ -638,7 +638,7 @@ function submitUjian(nopes, mapelIndex, answers, hp) {
     var selesai = new Date();
 
     // --- LOGIKA PENILAIAN OTOMATIS ---
-    var score = 0;
+    var score = null;
     try {
       var kunciMap = getKunciMap_();
       var tingkat = tingkatOf_(siswa.kelas);
@@ -647,15 +647,15 @@ function submitUjian(nopes, mapelIndex, answers, hp) {
       
       if (kunciData && kunciData.kunci) {
         var correctCount = 0;
-        var totalKunci = kunciData.kunci.length;
-        for (var i = 0; i < ans.length; i++) {
+        var totalSoal = Math.min(ans.length, kunciData.kunci.length);
+        for (var i = 0; i < totalSoal; i++) {
           if (ans[i] === kunciData.kunci[i]) {
             correctCount++;
           }
         }
-        score = Math.round((correctCount / totalKunci) * 100);
+        score = Math.round((correctCount / kunciData.kunci.length) * 100);
       } else {
-        Logger.log("Kunci tidak ditemukan untuk: " + key + ". Pastikan kolom KODE MAPEL di sheet JADWAL sesuai.");
+        Logger.log("Kunci tidak ditemukan untuk: " + key + ". Pastikan kolom KODE MAPEL di sheet JADWAL sesuai dan TINGKAT di sheet KUNCI cocok dengan kelas siswa.");
       }
     } catch (e) {
       Logger.log("Error calculating score: " + e.toString());
