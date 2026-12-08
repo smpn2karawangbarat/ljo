@@ -428,7 +428,12 @@
             $('exSubmit').disabled = false;
             return;
           }
-          var scoreHtml = (typeof res.score === 'number' && res.score >= 0) ? '<p style="font-size:18px;font-weight:700;color:#0a7f45;margin:12px 0">Nilai Anda: ' + res.score + '</p>' : '';
+          var scoreHtml = '';
+          if (typeof res.score === 'number' && res.score !== null) {
+            scoreHtml = '<p style="font-size:18px;font-weight:700;color:#0a7f45;margin:12px 0">Nilai Anda: ' + res.score + '</p>';
+          } else {
+            scoreHtml = '<p style="font-size:13px;color:#b45309;margin:12px 0">Kunci jawaban belum tersedia. Nilai akan ditampilkan setelah kunci diinput oleh pengawas.</p>';
+          }
           modal({ title: 'Terkirim', bodyHtml: '<p>Jawaban Anda telah dikirim pada ' + esc(res.selesai) + '.</p>' + scoreHtml + '<p>Anda dapat menutup halaman ini.</p>', icon: 'v', iconType: 'ok', okText: 'Selesai', onOk: function () { location.hash = '#/siswa/' + encodeURIComponent(ex.siswa.noPeserta); } });
         }).catch(function (err) {
           modal({ title: 'Gagal', bodyHtml: '<p>' + esc(err.message) + '</p>', icon: 'x', iconType: 'err' });
