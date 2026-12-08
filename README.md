@@ -6,6 +6,9 @@ Sekolah: **SMPN 2 Karawang Barat** | Kegiatan: **PSAS Ganjil 2026**
 
 ---
 
+> **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.**
+> Struktur terbaru: kode GAS ada di `gas/`, frontend GitHub Pages di `docs/` (jangan di-rename), skrip Python dan data siswa di `tools-data/` (tidak masuk Git). Bagian "Struktur Proyek" di bawah adalah versi lama.
+
 ## 1. Tujuan Aplikasi
 
 LJO **bukan** ujian online. Alurnya:
@@ -68,9 +71,9 @@ PSAS/
 | Item | Nilai |
 |---|---|
 | Script ID | `1mRZ7R1Lpo3c-H0BbRU1goIhiXuJouxUFxxynkaWg4UUY8WBs86rkegTq` |
-| Deployment ID | `AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g` |
-| URL Web App | `https://script.google.com/macros/s/AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g/exec` |
-| Versi aktif | `@5` (LJO V.2.1) |
+| Deployment ID | `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w` (ID lama `AKfycbzpLS6d...` sudah tidak dipakai) |
+| URL Web App | `https://script.google.com/macros/s/AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w/exec` |
+| Versi aktif | `@9` (LJO V.2.3 - mode perbaikan) |
 | Akun Google | `smpnduakarawangbarat@gmail.com` |
 
 ### Kebijakan URL Stabil (penting - sudah ditanam di Google Sites)
@@ -145,7 +148,10 @@ Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IP
 | A3 / B3 | Label / Nama Sekolah | `Nama Sekolah :` / `SMPN 2 Karawang Barat` |
 | A4 / B4 | Label / Kegiatan | `Kegiatan:` / `PSAS Ganjil 2026` |
 | A5 / B5 / C5 | `Toleransi:` / angka / satuan | `Toleransi:` / `120` / `Menit` |
-| A6+ | Petunjuk tambahan | bebas |
+| A6 / B6 | `Aplikasi Aktif:` / `Ya` atau `Tidak` | `Aplikasi Aktif:` / `Ya` |
+| A7+ | Petunjuk tambahan | bebas |
+
+**Mode perbaikan (V.2.3):** B6 = `Tidak` (juga false/0/no/nonaktif/mati) -> card info tampil tanpa petunjuk, filter/pencarian/daftar siswa disembunyikan, muncul pesan perbaikan, dan `mulaiUjian` menolak mulai baru (error `maintenance`; resume dan `submitUjian` tetap boleh). B6 = `Ya` -> normal. Jika A6 bukan label `Aplikasi Aktif`, baris 6 dibaca sebagai petunjuk dan aplikasi dianggap aktif.
 
 **Satuan toleransi:** `Menit` (x1), `Jam` (x60), `Hari` (x1440). Jika B5 kosong/tidak valid -> fallback `CONFIG.TOLERANCE_MINUTES` (120 menit).
 
@@ -228,7 +234,7 @@ Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IP
 
 ```bash
 clasp push --force
-clasp deploy --deploymentId AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g --description "<desc>"
+clasp deploy --deploymentId AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w --description "<desc>"
 ```
 
 Setelah deploy: **Deploy -> Manage deployments -> Edit -> Execute as: Me, Who has access: Anyone -> Deploy**, lalu uji Incognito.

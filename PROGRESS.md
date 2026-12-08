@@ -2,7 +2,9 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 6 (LJO V.2.1 - format WIB + toleransi dinamis).
+Terakhir diperbarui: Sesi 8 (LJO V.2.3 - mode perbaikan, deployment @9).
+
+> **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
 ---
 
@@ -26,7 +28,7 @@ Terakhir diperbarui: Sesi 6 (LJO V.2.1 - format WIB + toleransi dinamis).
 | Teks soal | TIDAK DIPERLUKAN (input dari kertas) |
 | Score / penilaian | BELUM (fitur berikutnya) |
 
-Deployment aktif: `@5` (ID `AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g`).
+Deployment aktif: `@9` (ID `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w`). ID lama `AKfycbzpLS6d...` sudah tidak dipakai.
 
 ---
 
@@ -105,6 +107,30 @@ Data:
 - Deploy `@6` dengan deskripsi "LJO V.2.2 - layout jawaban + sheet KUNCI + cache + waitLock 60s".
 
 ---
+
+### Sesi 8 - LJO V.2.3 (mode perbaikan + rapikan folder + dokumentasi)
+Permintaan user: (a) baca `INFO` baris 6 (`Aplikasi Aktif:` | `Ya`/`Tidak`); `Tidak` -> card info tetap ada tanpa nama siswa/petunjuk, tampil pesan perbaikan; `Ya` -> normal; (b) commit, push GitHub, `clasp push`, deploy ke ID yang sama; (c) perbarui dokumentasi, rapikan folder.
+
+Perubahan `gas/Kode.js`:
+- `getInfo()` menambah `aplikasiAktif` (default true). Baris 6 dibaca bila A6 mengandung `aplikasi aktif`; nonaktif jika B6 = tidak/false/0/no/nonaktif/mati. Petunjuk tambahan mulai baris 7 bila label ada.
+- `mulaiUjian` menolak mulai baru saat nonaktif (error `maintenance`), diletakkan SETELAH blok resume. `submitUjian` sengaja tidak diblokir (keputusan user: saat itu tidak ada siswa mengerjakan; rekomendasi menjaga jawaban).
+
+Perubahan `gas/Index.html`:
+- Card `maintCard` (pesan perbaikan), `filterCard`/`searchCard` disembunyikan saat nonaktif; petunjuk hanya saat aktif; data tingkat/kelas tidak dimuat saat nonaktif.
+- Modal khusus error `maintenance` di `startExam` dan `renderExam`.
+
+Git/Deploy:
+- Commit `f214696` (termasuk `deploy.bat`, `package.json`), push ke `main`.
+- `clasp push --force` (3 file), `clasp deploy` ID baru -> `@9`.
+- Akses diset Anyone oleh user.
+
+Rapikan folder:
+- Skrip `_*.py`, 2 xlsx, `KUNCI.csv`, `LAPORAN_IMPOR_REKAP.md` dipindah ke `tools-data/` (lokal saja; di-ignore Git).
+- `docs/` TIDAK di-rename ke `app/` karena GitHub Pages hanya menyajikan dari root atau `/docs`.
+- `docs/index.html` dan `Index.html` (root) sudah memakai ID deployment baru.
+- Dokumen baru: `#1.PENTING-BACA-DULU.md`.
+
+Catatan terbuka: `Index.html` di root (halaman alternatif, memuat `docs/style.css` dan `docs/app.js`) belum diputuskan; `docs/app.js` belum diverifikasi menangani `aplikasiAktif`/`maintenance`; riwayat @7 dan @8 tidak tercatat.
 
 ## 4. Keputusan Desain Penting
 
@@ -206,7 +232,7 @@ Rekomendasi operasional:
 3. `clasp pull` (hati-hati menimpa lokal) atau `read_file` untuk verifikasi server.
 4. Edit `Kode.js` / `Index.html`.
 5. `clasp push --force` (timeout? ulangi; "already up to date" = berhasil).
-6. `clasp deploy --deploymentId AKfycbzpLS6dbDc4p5Hp14Ph9K0On102TL7CIiIYNHJbQ8tVVdMLAmCsi1me5AGSVaIUMnc4_g --description "<desc>"`.
+6. `clasp deploy --deploymentId AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w --description "<desc>"` (atau `deploy.bat`).
 7. Set akses: **Execute as Me, Who has access Anyone**.
 8. Uji di Incognito (hard refresh).
 9. Update `PROGRESS.md` (entri sesi + versi deployment) dan `README.md` bila ada perubahan perilaku.
@@ -222,4 +248,6 @@ Rekomendasi operasional:
 | @3 | PSAS v3 (UI mobile-friendly) | Akses set manual |
 | @4 | LJO V.2 (Lembar Jawaban Online) | Lepas dari Google Form |
 | @5 | LJO V.2.1 (WIB + toleransi INFO) | Format tanggal/waktu; toleransi dinamis |
-| @6 | LJO V.2.2 (layout jawaban + KUNCI + cache) | Lembar jawaban grid, select HP, sheet KUNCI, cache REKAP, waitLock 60s |
+| @6 | LJO V.2.2 (layout jawaban + KUNCI + cache) | Lembar jawaban grid, select HP, sheet KUNCI, cache REKAP, waitLock 60s (ID lama) |
+| @7-@8 | tidak tercatat | Kemungkinan terkait pembuatan deployment ID baru |
+| @9 | LJO V.2.3 (mode perbaikan) | ID BARU `AKfycbyvy-su0k0g...`; INFO baris 6 + guard `mulaiUjian` |
