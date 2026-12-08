@@ -1,0 +1,12 @@
+{
+  "name": "ljo",
+  "version": "1.0.0",
+  "description": "LJO - Lembar Jawaban Online SMPN 2 Karawang Barat",
+  "scripts": {
+    "deploy": "clasp push && clasp deploy --deploymentId AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w --description \"Auto-deploy %date% %time%\"",
+    "push": "clasp push"
+  },
+  "keywords": ["google-apps-script", "exam", "online"],
+  "author": "SMPN 2 Karawang Barat",
+  "license": "MIT"
+}

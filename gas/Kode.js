@@ -191,7 +191,8 @@ function getInfo() {
     petunjuk: d.petunjuk.slice(),
     toleranceMinutes: CONFIG.TOLERANCE_MINUTES,
     toleranceLabel: 'Menit',
-    toleranceDisplay: CONFIG.TOLERANCE_MINUTES + ' Menit'
+    toleranceDisplay: CONFIG.TOLERANCE_MINUTES + ' Menit',
+    aplikasiAktif: true
   };
   try {
     var sh = ss_().getSheetByName(CONFIG.SHEET.INFO);
@@ -214,8 +215,20 @@ function getInfo() {
       out.toleranceLabel = c5 || 'Menit';
       out.toleranceDisplay = b5 + ' ' + (c5 || 'Menit');
     }
+    // Baris 6 (index 5): "Aplikasi Aktif:" | "Ya"/"Tidak".
+    // Kompatibilitas: jika A6 BUKAN label "Aplikasi Aktif", baris 6 tetap dibaca sebagai
+    // petunjuk tambahan dan aplikasi dianggap AKTIF (default aman agar tidak terkunci tanpa sengaja).
+    var r6 = r[5] || [];
+    var a6 = norm_(r6[0]);
+    var b6raw = norm_(r6[1]);
+    var petunjukStart = 5;
+    if (a6 && a6.toLowerCase().indexOf('aplikasi aktif') >= 0) {
+      var b6low = b6raw.toLowerCase();
+      out.aplikasiAktif = !(b6low === 'tidak' || b6low === 'false' || b6low === '0' || b6low === 'no' || b6low === 'nonaktif' || b6low === 'mati');
+      petunjukStart = 6; // petunjuk tambahan mulai baris 7
+    }
     var extra = [];
-    for (var i = 5; i < r.length; i++) {
+    for (var i = petunjukStart; i < r.length; i++) {
       var a = norm_(r[i][0]); var b = norm_(r[i][1]);
       var line = a && b ? a + ' ' + b : (a || b);
       if (line) extra.push(line);
@@ -595,6 +608,11 @@ function mulaiUjian(nopes, mapelIndex) {
       siswa: siswa, jadwal: j, mulai: entry.mulai,
       answers: ans, hp: entry.hp || '', resumed: true, serverTime: now
     };
+  }
+
+  // Guard mode perbaikan: tolak mulai baru saat aplikasi nonaktif (resume tetap diizinkan di atas).
+  if (getInfo().aplikasiAktif === false) {
+    return { error: 'maintenance', message: 'Aplikasi LJO ini sedang dalam perbaikan/ silahkan buka lagi nanti atau buka link arternatif lain' };
   }
 
   if (!j.windowStart || !j.windowEnd) {
