@@ -127,10 +127,18 @@ Git/Deploy:
 Rapikan folder:
 - Skrip `_*.py`, 2 xlsx, `KUNCI.csv`, `LAPORAN_IMPOR_REKAP.md` dipindah ke `tools-data/` (lokal saja; di-ignore Git).
 - `docs/` TIDAK di-rename ke `app/` karena GitHub Pages hanya menyajikan dari root atau `/docs`.
-- `docs/index.html` dan `Index.html` (root) sudah memakai ID deployment baru.
+- `docs/index.html` sudah memakai ID deployment baru.
 - Dokumen baru: `#1.PENTING-BACA-DULU.md`.
 
-Catatan terbuka: `Index.html` di root (halaman alternatif, memuat `docs/style.css` dan `docs/app.js`) belum diputuskan; `docs/app.js` belum diverifikasi menangani `aplikasiAktif`/`maintenance`; riwayat @7 dan @8 tidak tercatat.
+Frontend GitHub Pages (`docs/`) disamakan dengan GAS (commit `5e76dbc`):
+- `docs/app.js`: card `maintCard`, `filterCard`/`searchCard` disembunyikan saat nonaktif, petunjuk hanya saat aktif, data tingkat/kelas tidak dimuat saat nonaktif, modal khusus error `maintenance` di `startExam` dan `renderExam`.
+- `docs/style.css`: gaya `.maintenance-card`.
+- Tidak butuh `clasp push`/deploy; cukup commit + push (Pages tayang 1-2 menit).
+- ATURAN: ada DUA frontend (`gas/Index.html` dan `docs/`), keduanya memanggil URL `/exec` yang sama. Setiap perubahan fitur UI harus dibuat di KEDUANYA.
+
+`Index.html` di root (sisa lama, memuat `docs/style.css` dan `docs/app.js`) DIHAPUS atas persetujuan user.
+
+Catatan terbuka: uji manual mode perbaikan di kedua frontend belum dilakukan (ubah `INFO!B6` ke `Tidak`/`Ya`, hard refresh Incognito); riwayat @7 dan @8 tidak tercatat.
 
 ## 4. Keputusan Desain Penting
 

@@ -7,7 +7,7 @@ Sekolah: **SMPN 2 Karawang Barat** | Kegiatan: **PSAS Ganjil 2026**
 ---
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.**
-> Struktur terbaru: kode GAS ada di `gas/`, frontend GitHub Pages di `docs/` (jangan di-rename), skrip Python dan data siswa di `tools-data/` (tidak masuk Git). Bagian "Struktur Proyek" di bawah adalah versi lama.
+> Struktur terbaru: kode GAS ada di `gas/`, frontend GitHub Pages di `docs/` (jangan di-rename), skrip Python dan data siswa di `tools-data/` (tidak masuk Git).
 
 ## 1. Tujuan Aplikasi
 
@@ -18,7 +18,7 @@ LJO **bukan** ujian online. Alurnya:
 3. Siswa membuka link LJO (juga ditanam di Google Sites), memilih namanya.
 4. Siswa **memindahkan jawaban dari kertas** ke aplikasi: nomor 1..N, pilihan A/B/C/D.
 5. Kirim -> tersimpan di sheet `REKAP` untuk diperiksa/direkap guru.
-6. **Penilaian (Score) = fitur tahap berikutnya**, belum aktif.
+6. **Penilaian (Score)** dihitung otomatis saat submit dari sheet `KUNCI` dan ditampilkan ke siswa.
 
 Karena jawaban berasal dari kertas, **teks soal tidak ditampilkan** dan **tidak perlu** disimpan di sheet.
 
@@ -55,14 +55,25 @@ Karena jawaban berasal dari kertas, **teks soal tidak ditampilkan** dan **tidak 
 ## 4. Struktur Proyek
 
 ```
-PSAS/
-|-- .clasp.json          # Konfigurasi clasp (scriptId)
-|-- appsscript.json      # Manifest Apps Script (webapp, timezone, runtime)
-|-- Kode.js              # Server-side (semua logika LJO)
-|-- Index.html           # UI Web App (SPA: home / detail / exam)
-|-- README.md            # Dokumentasi ini
-|-- PROGRESS.md          # Catatan progres & handover
+ljo/
+|-- #1.PENTING-BACA-DULU.md  # Ringkasan cepat untuk AI/developer baru (BACA DULU)
+|-- README.md                # Dokumentasi ini
+|-- PROGRESS.md              # Catatan progres & handover
+|-- .clasp.json              # Konfigurasi clasp (scriptId) - lokal, tidak masuk Git
+|-- deploy.bat               # clasp push + clasp deploy ke deployment ID aktif
+|-- package.json             # Manifest npm
+|-- gas/                     # Frontend 1 + backend Google Apps Script
+|   |-- appsscript.json      # Manifest Apps Script (webapp, timezone, runtime)
+|   |-- Kode.js              # Server-side (semua logika LJO)
+|   `-- Index.html           # UI Web App (SPA: home / detail / exam)
+|-- docs/                    # Frontend 2: GitHub Pages (JANGAN di-rename)
+|   |-- index.html           # Memuat app.js, API_URL = URL /exec
+|   |-- app.js               # Logika UI (sama fiturnya dengan gas/Index.html)
+|   `-- style.css
+`-- tools-data/              # Skrip Python + data siswa (xlsx/csv). TIDAK masuk Git
 ```
+
+**Dua frontend, satu backend.** `gas/Index.html` (disajikan GAS, ditanam di Google Sites) dan `docs/` (GitHub Pages) sama-sama memanggil URL `/exec` yang sama. Setiap perubahan fitur UI harus dibuat di KEDUANYA. Perubahan `gas/` butuh `clasp push` + deploy; perubahan `docs/` cukup commit + push.
 
 ---
 
@@ -160,7 +171,7 @@ Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IP
 |---|---|---|
 | 1 | Timestamp | waktu submit (`yyyy-MM-dd HH:mm:ss`) |
 | 2 | Email Address | = Email_Belajar |
-| 3 | Score | kosong (fitur berikutnya) |
+| 3 | Score | nilai 0-100 dari sheet `KUNCI` (kosong bila kunci tidak ditemukan / multi-jawaban) |
 | 4 | Nama Lengkap | `NAMA` |
 | 5 | Nomor Peserta | `NO-PESERTA` |
 | 6 | Kelas | `KLS` |
@@ -205,7 +216,10 @@ Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IP
 | 12 | Simpan ke REKAP | OK |
 | 13 | Mobile-first UI | OK |
 | 14 | Teks soal | TIDAK DIPERLUKAN (input dari kertas) |
-| 15 | Score / penilaian | BELUM (fitur berikutnya) |
+| 15 | Score / penilaian otomatis (dari sheet `KUNCI`, dihitung saat submit, tampil di jadwal dan modal Terkirim) | OK (baris KUNCI multi-jawaban di-skip, Score kosong) |
+| 16 | Mode perbaikan (`INFO!A6:B6` Aplikasi Aktif: Ya/Tidak) + guard server `mulaiUjian` | OK (V.2.3) |
+| 17 | Dua frontend (GAS `gas/Index.html` dan GitHub Pages `docs/`) dengan fitur sama | OK |
+| 18 | Halaman rekap guru / admin | BELUM |
 
 ---
 
