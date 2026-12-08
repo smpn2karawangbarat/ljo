@@ -637,10 +637,35 @@ function submitUjian(nopes, mapelIndex, answers, hp) {
     var mulai = entry.mulai ? new Date(entry.mulai) : new Date();
     var selesai = new Date();
 
+    // --- LOGIKA PENILAIAN OTOMATIS ---
+    var score = 0;
+    try {
+      var kunciMap = getKunciMap_();
+      var tingkat = tingkatOf_(siswa.kelas);
+      var key = j.kodeMapel + '|' + tingkat;
+      var kunciData = kunciMap[key];
+      
+      if (kunciData && kunciData.kunci) {
+        var correctCount = 0;
+        var totalKunci = kunciData.kunci.length;
+        for (var i = 0; i < ans.length; i++) {
+          if (ans[i] === kunciData.kunci[i]) {
+            correctCount++;
+          }
+        }
+        score = Math.round((correctCount / totalKunci) * 100);
+      } else {
+        Logger.log("Kunci tidak ditemukan untuk: " + key + ". Pastikan kolom KODE MAPEL di sheet JADWAL sesuai.");
+      }
+    } catch (e) {
+      Logger.log("Error calculating score: " + e.toString());
+    }
+    // ---------------------------------
+
     rekapSheet_().appendRow([
       fmtDT_(selesai),
       siswa.email,
-      '',
+      score,
       siswa.nama,
       siswa.noPeserta,
       siswa.kelas,
@@ -654,7 +679,7 @@ function submitUjian(nopes, mapelIndex, answers, hp) {
 
     clearProgressMapel_(nopes, j.mapel);
     clearSubmittedCache_(nopes);
-    return { ok: true, selesai: fmtDT_(selesai) };
+    return { ok: true, selesai: fmtDT_(selesai), score: score };
   } catch (e) {
     return { error: 'server', message: e.message || String(e) };
   } finally {
