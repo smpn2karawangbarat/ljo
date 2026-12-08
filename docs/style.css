@@ -134,10 +134,8 @@ table.jadwal td .sub { font-size: 11px; color: var(--muted); display: block; mar
 .notice.ok { background: #e7f5ee; color: var(--ok); }
 .sticky-actions { position: sticky; bottom: 0; background: linear-gradient(to top, #f4f6f8 70%, rgba(244,246,248,0)); padding: 12px 0 4px; z-index: 10; }
 /* Header REKAP button */
-.header-left { flex: 1; }
-.header-center { flex: 1; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
-.header-center h1 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(18px, 5vw, 22px); letter-spacing: 1px; }
-.header-center .sub { display: flex; justify-content: center; gap: 4px; }
+.header-left { flex: 1; min-width: 0; }
+.header-center { flex: 1; text-align: center; cursor: pointer; display: flex; justify-content: center; align-items: center; }
 .header-center:active { opacity: .8; }
 @media (hover: hover) { .header-center:hover { opacity: .9; } }
 .header-btn { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .3px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
