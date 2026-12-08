@@ -140,6 +140,36 @@
     .maintenance-card .m-icon { display: inline-block; color: var(--warn); margin-bottom: 8px; line-height: 0; }
     .maintenance-card .m-title { font-size: 16px; font-weight: 700; color: var(--warn); margin-bottom: 8px; }
     .maintenance-card .m-msg { font-size: 14px; color: #4a5568; line-height: 1.5; }
+
+    /* Header REKAP button */
+    header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header .header-text { flex: 1; min-width: 0; }
+    .header-btn { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .3px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
+    .header-btn:active { background: rgba(255,255,255,.32); }
+    @media (hover: hover) { .header-btn:hover { background: rgba(255,255,255,.32); border-color: rgba(255,255,255,.7); } }
+
+    /* REKAP PSAS view */
+    .rekap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .rekap-head h2 { margin: 0; font-size: 18px; color: #323f4b; }
+    .rekap-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .rekap-stat { background: var(--blue-soft); color: var(--blue); border: 1px solid #cfe0ff; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600; }
+    .rekap-stat b { display: block; font-size: 16px; }
+    .rekap-grade-title { margin: 22px 0 6px; font-size: 15px; font-weight: 700; color: var(--blue); border-bottom: 2px solid var(--blue-soft); padding-bottom: 4px; }
+    .rekap-pivot-title { margin: 10px 0 6px; font-size: 13px; font-weight: 700; color: #323f4b; }
+    .rekap-pivot-title .desc { font-weight: 400; color: var(--muted); }
+    .rekap-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
+    table.rekap { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; }
+    table.rekap th, table.rekap td { border: 1px solid #d4d9e0; padding: 7px 8px; text-align: center; vertical-align: middle; }
+    table.rekap thead th { background: #1F4E78; color: #fff; font-size: 12px; font-weight: 600; position: sticky; top: 0; z-index: 1; }
+    table.rekap tbody td.cls { text-align: left; font-weight: 600; background: #f7f9fb; }
+    table.rekap tfoot td { font-weight: 700; background: #eef1f5; }
+    table.rekap td.blue { color: #1a5fb4; font-weight: 600; }
+    table.rekap td.red { color: #d93025; font-weight: 600; }
+    table.rekap td.empty { background: #ffd6e0; color: #b42318; }
+    .rekap-legend { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+    .rekap-legend b.blue { color: #1a5fb4; }
+    .rekap-legend b.red { color: #d93025; }
+    .rekap-empty-cell { color: #d93025; font-size: 12px; padding: 16px; }
     #toTop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; border: none; font-size: 20px; cursor: pointer; display: none; box-shadow: 0 4px 12px rgba(11,94,215,.35); z-index: 40; }
     #toTop.show { display: block; }
     @media (min-width: 760px) { #toTop { display: none !important; } }
@@ -147,13 +177,17 @@
 </head>
 <body>
 <header>
-  <h1 id="hTitle">LJO</h1>
-  <div class="sub"><b id="hSub">Lembar Jawaban Online</b> &middot; <span id="hSekolah">SMPN 2 Karawang Barat</span></div>
+  <button id="btnRekap" class="header-btn" type="button" title="Lihat Rekap PSAS">REKAP PSAS</button>
+  <div class="header-text">
+    <h1 id="hTitle">LJO</h1>
+    <div class="sub"><b id="hSub">Lembar Jawaban Online</b> &middot; <span id="hSekolah">SMPN 2 Karawang Barat</span></div>
+  </div>
 </header>
 <main>
   <div id="view-home"></div>
   <div id="view-detail" class="hidden"></div>
   <div id="view-exam" class="hidden"></div>
+  <div id="view-rekap" class="hidden"></div>
 </main>
 <button id="toTop" aria-label="Kembali ke atas">&uarr;</button>
 <div id="modalRoot"></div>
@@ -214,6 +248,7 @@
     if (parts.length === 0) return goHome();
     if (parts[0] === 'siswa' && parts[1]) return goDetail(decodeURIComponent(parts[1]));
     if (parts[0] === 'ujian' && parts[1] && parts[2]) return goExam(decodeURIComponent(parts[1]), parseInt(parts[2], 10));
+    if (parts[0] === 'rekap') return goRekap();
     return goHome();
   }
   window.addEventListener('hashchange', route);
@@ -224,7 +259,7 @@
   }
 
   function setView(which) {
-    ['home', 'detail', 'exam'].forEach(function (v) {
+    ['home', 'detail', 'exam', 'rekap'].forEach(function (v) {
       var el = $('view-' + v);
       if (v === which) el.classList.remove('hidden'); else el.classList.add('hidden');
     });
@@ -637,6 +672,93 @@
         }).submitUjian(ex.siswa.noPeserta, ex.jadwal.index, state.answers, state.hp);
       }
     });
+  }
+
+  // ---------- REKAP PSAS ----------
+  var btnRekap = $('btnRekap');
+  if (btnRekap) btnRekap.addEventListener('click', function () { location.hash = '#/rekap'; });
+
+  function goRekap() {
+    setView('rekap');
+    var box = $('view-rekap');
+    box.innerHTML = '<div class="loading">Memuat rekap...</div>';
+    google.script.run.withSuccessHandler(renderRekap).withFailureHandler(function (err) {
+      box.innerHTML = '<div class="card"><button class="back" onclick="location.hash=\'#/\'">&larr; Kembali</button><div class="error">Gagal memuat rekap: ' + esc(err.message) + '</div></div>';
+    }).getRekapPublik();
+  }
+
+  function renderRekap(data) {
+    var box = $('view-rekap');
+    if (!data || !data.perGrade) { box.innerHTML = '<div class="card">Belum ada data rekap.</div>'; return; }
+    var html = '';
+    html += '<div class="rekap-head">';
+    html += '  <h2>REKAP PSAS</h2>';
+    html += '  <div class="rekap-stats">';
+    html += '    <div class="rekap-stat">Total Siswa<b>' + esc(String(data.totalSiswa)) + '</b></div>';
+    html += '    <div class="rekap-stat">Total Submit<b>' + esc(String(data.totalSubmit)) + '</b></div>';
+    html += '    <div class="rekap-stat">Tingkat<b>' + esc((data.grades || []).join(', ')) + '</b></div>';
+    html += '  </div>';
+    html += '</div>';
+    html += '<div class="rekap-legend"><b class="blue">Biru</b> = jumlah yang sudah mengerjakan &nbsp;&middot;&nbsp; <b class="red">Merah</b> = jumlah belum mengerjakan &nbsp;&middot;&nbsp; sel kosong (merah muda) = tidak ada siswa pada kelas/mapel tersebut</div>';
+
+    // Per-grade pivot
+    (data.grades || []).forEach(function (g) {
+      var pg = data.perGrade[g];
+      if (!pg) return;
+      html += '<div class="rekap-grade-title">Tingkat ' + esc(g) + ' &mdash; ' + esc(String(pg.classes.length)) + ' kelas &middot; ' + esc(String(pg.totalSiswa)) + ' siswa</div>';
+      // Pivot: jumlah sudah mengerjakan (biru)
+      html += buildPivotTable_(pg, data, 'done', 'Jumlah Sudah Mengerjakan', 'blue');
+      // Pivot: jumlah belum mengerjakan (merah)
+      html += buildPivotTable_(pg, data, 'pending', 'Jumlah Belum Mengerjakan', 'red');
+    });
+
+    box.innerHTML = html;
+  }
+
+  /** Build pivot table per grade. type='done' -> blue, 'pending' -> red. */
+  function buildPivotTable_(pg, data, type, title, colorClass) {
+    var mapels = pg.mapels || [];
+    if (!mapels.length) {
+      return '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(tidak ada mapel)</span></div></div>';
+    }
+    var html = '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(font ' + (colorClass === 'blue' ? 'biru' : 'merah') + ')</span></div>';
+    html += '<div class="rekap-wrap"><table class="rekap"><thead><tr><th>Kelas</th>';
+    mapels.forEach(function (m) { html += '<th>' + esc(m) + '</th>'; });
+    html += '<th>Total</th></tr></thead><tbody>';
+    var totals = {};
+    mapels.forEach(function (m) { totals[m] = 0; });
+    pg.classes.forEach(function (k) {
+      var rowTotal = 0;
+      html += '<tr><td class="cls">' + esc(k) + '</td>';
+      mapels.forEach(function (m) {
+        var key = k + '|' + m;
+        var done = data.done[key] || 0;
+        var siswa = data.classTotals[k] || 0;
+        var val;
+        if (type === 'done') {
+          val = done;
+        } else {
+          val = Math.max(0, siswa - done);
+        }
+        rowTotal += val;
+        totals[m] += val;
+        // empty cell (pink) jika siswa=0 (kelas tak punya siswa di mapel ini) atau val=0 pada mode done
+        var cellClass = colorClass;
+        var cellText = String(val);
+        if (siswa === 0 || val === 0) {
+          cellClass = 'empty';
+          cellText = siswa === 0 ? '-' : '0';
+        }
+        html += '<td class="' + cellClass + '">' + cellText + '</td>';
+      });
+      html += '<td><b>' + rowTotal + '</b></td></tr>';
+    });
+    html += '</tbody><tfoot><tr><td>TOTAL</td>';
+    var grand = 0;
+    mapels.forEach(function (m) { html += '<td>' + totals[m] + '</td>'; grand += totals[m]; });
+    html += '<td>' + grand + '</td></tr></tfoot></table></div>';
+    html += '</div>';
+    return html;
   }
 
   // ---------- Back to top ----------

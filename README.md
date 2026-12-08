@@ -36,6 +36,21 @@ Karena jawaban berasal dari kertas, **teks soal tidak ditampilkan** dan **tidak 
 - **Validasi**: soal kosong ditolak (nomor ditampilkan), HP wajib dipilih.
 - Setelah sukses: perangkat bebas dipakai siswa lain (tidak ada device lock).
 
+### 2.1 Halaman REKAP PSAS (baru)
+
+Tombol **REKAP PSAS** ada di header (kiri blok judul LJO) di kedua frontend. Klik -> route `#/rekap`.
+
+- Sumber data: sheet `REKAP` (jumlah submit per kelas dan mapel), `DATA-PESERTA` (jumlah siswa per kelas), `JADWAL` (daftar mapel, agar mapel yang belum dikerjakan tetap tampil).
+- Dibagi per **Tingkat** (7, 8, 9). Tiap tingkat punya dua tabel pivot (baris = kelas, kolom = mapel, plus baris dan kolom TOTAL):
+  1. **Jumlah Sudah Mengerjakan**: font **biru**.
+  2. **Jumlah Belum Mengerjakan** (jumlah siswa kelas dikurangi yang sudah submit): font **merah**.
+- Sel kosong ditandai **merah muda**: `-` bila kelas tidak punya siswa, `0` bila nilainya nol.
+- Border tabel terlihat (garis 1px), header tabel biru tua, tabel bisa digeser horizontal di HP.
+- Header ringkas: Total Siswa, Total Submit, daftar Tingkat.
+- Backend: action API `getRekapPublik` (fungsi `getRekapPublik()` di `gas/Kode.js`). GAS memakai `google.script.run`, GitHub Pages memakai `api('getRekapPublik')`.
+- Privasi: endpoint ini publik (tanpa login), jadi respons hanya berisi agregat (jumlah per kelas dan mapel). Nama, nomor peserta, score, waktu, jawaban, dan HP tidak dikirim ke klien.
+- Kolom mapel sama untuk semua tingkat (diambil dari JADWAL); ini disengaja.
+
 ---
 
 ## 3. Tech Stack
@@ -64,8 +79,9 @@ ljo/
 |-- package.json             # Manifest npm
 |-- gas/                     # Frontend 1 + backend Google Apps Script
 |   |-- appsscript.json      # Manifest Apps Script (webapp, timezone, runtime)
-|   |-- Kode.js              # Server-side (semua logika LJO)
-|   `-- Index.html           # UI Web App (SPA: home / detail / exam)
+|   |-- Kode.js              # Server-side (semua logika LJO, termasuk getRekapPublik)
+|   |-- tools.gs             # Alat admin menu Tools LJO: impor nilai dari link publik SIM Sekolah ke REKAP
+|   `-- Index.html           # UI Web App (SPA: home / detail / exam / rekap)
 |-- docs/                    # Frontend 2: GitHub Pages (JANGAN di-rename)
 |   |-- index.html           # Memuat app.js, API_URL = URL /exec
 |   |-- app.js               # Logika UI (sama fiturnya dengan gas/Index.html)
@@ -84,7 +100,7 @@ ljo/
 | Script ID | `1mRZ7R1Lpo3c-H0BbRU1goIhiXuJouxUFxxynkaWg4UUY8WBs86rkegTq` |
 | Deployment ID | `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w` (ID lama `AKfycbzpLS6d...` sudah tidak dipakai) |
 | URL Web App | `https://script.google.com/macros/s/AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w/exec` |
-| Versi aktif | `@9` (LJO V.2.3 - mode perbaikan) |
+| Versi aktif | `@10` (LJO V.2.4 - REKAP PSAS) |
 | Akun Google | `smpnduakarawangbarat@gmail.com` |
 
 ### Kebijakan URL Stabil (penting - sudah ditanam di Google Sites)
@@ -219,7 +235,8 @@ Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IP
 | 15 | Score / penilaian otomatis (dari sheet `KUNCI`, dihitung saat submit, tampil di jadwal dan modal Terkirim) | OK (baris KUNCI multi-jawaban di-skip, Score kosong) |
 | 16 | Mode perbaikan (`INFO!A6:B6` Aplikasi Aktif: Ya/Tidak) + guard server `mulaiUjian` | OK (V.2.3) |
 | 17 | Dua frontend (GAS `gas/Index.html` dan GitHub Pages `docs/`) dengan fitur sama | OK |
-| 18 | Halaman rekap guru / admin | BELUM |
+| 18 | Halaman REKAP PSAS (pivot kelas x mapel per tingkat: sudah biru, belum merah; tombol di header, kedua frontend) | OK (V.2.4, deployment @10; uji browser Incognito oleh user) |
+| 19 | Halaman rekap guru / admin (dengan kunci rahasia, ekspor) | BELUM |
 
 ---
 
@@ -240,6 +257,7 @@ Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IP
 | `rekapSheet_`, `getSubmittedMapels_` | REKAP |
 | `getDetailLengkap(nopes)` | Detail + status mapel |
 | `mulaiUjian`, `saveProgress`, `submitUjian` | Inti ujian |
+| `getRekapPublik()`, `fmtRekapCell_` | Data halaman REKAP PSAS (done, classTotals, grades, perGrade; tanpa data siswa) |
 | `debugJadwal`, `debugInfo`, `test*` | Diagnosa di editor |
 
 ---

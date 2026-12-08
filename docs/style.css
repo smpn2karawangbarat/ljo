@@ -7,7 +7,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f8; color: var(--ink); line-height: 1.4; overflow-x: hidden; }
-header { position: sticky; top: 0; z-index: 50; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); color: #fff; padding: max(12px, env(safe-area-inset-top)) 16px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+header { position: sticky; top: 0; z-index: 50; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); color: #fff; padding: max(12px, env(safe-area-inset-top)) 16px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header .header-text { flex: 1; min-width: 0; }
 header h1 { margin: 0; font-size: clamp(18px, 5vw, 22px); letter-spacing: 1px; }
 header .sub { font-size: clamp(11px, 3.2vw, 13px); opacity: .95; margin-top: 2px; }
 header .sub b { font-weight: 600; }
@@ -132,6 +133,31 @@ table.jadwal td .sub { font-size: 11px; color: var(--muted); display: block; mar
 .maintenance-card .m-msg { font-size: 14px; color: #4a5568; line-height: 1.5; }
 .notice.ok { background: #e7f5ee; color: var(--ok); }
 .sticky-actions { position: sticky; bottom: 0; background: linear-gradient(to top, #f4f6f8 70%, rgba(244,246,248,0)); padding: 12px 0 4px; z-index: 10; }
+/* Header REKAP button */
+.header-btn { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .3px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
+.header-btn:active { background: rgba(255,255,255,.32); }
+@media (hover: hover) { .header-btn:hover { background: rgba(255,255,255,.32); border-color: rgba(255,255,255,.7); } }
+/* REKAP PSAS view */
+.rekap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.rekap-head h2 { margin: 0; font-size: 18px; color: #323f4b; }
+.rekap-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.rekap-stat { background: var(--blue-soft); color: var(--blue); border: 1px solid #cfe0ff; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600; }
+.rekap-stat b { display: block; font-size: 16px; }
+.rekap-grade-title { margin: 22px 0 6px; font-size: 15px; font-weight: 700; color: var(--blue); border-bottom: 2px solid var(--blue-soft); padding-bottom: 4px; }
+.rekap-pivot-title { margin: 10px 0 6px; font-size: 13px; font-weight: 700; color: #323f4b; }
+.rekap-pivot-title .desc { font-weight: 400; color: var(--muted); }
+.rekap-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
+table.rekap { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; background: #fff; }
+table.rekap th, table.rekap td { border: 1px solid #c8d0d8; padding: 7px 8px; text-align: center; vertical-align: middle; }
+table.rekap thead th { background: #1F4E78; color: #fff; font-size: 12px; font-weight: 600; position: sticky; top: 0; z-index: 1; }
+table.rekap tbody td.cls { text-align: left; font-weight: 600; background: #f7f9fb; }
+table.rekap tfoot td { font-weight: 700; background: #eef1f5; border: 1px solid #b8c2cc; }
+table.rekap td.blue { color: #1a5fb4; font-weight: 600; }
+table.rekap td.red { color: #d93025; font-weight: 600; }
+table.rekap td.empty { background: #ffd6e0; color: #b42318; }
+.rekap-legend { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+.rekap-legend b.blue { color: #1a5fb4; }
+.rekap-legend b.red { color: #d93025; }
 #toTop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; border: none; font-size: 20px; cursor: pointer; display: none; box-shadow: 0 4px 12px rgba(11,94,215,.35); z-index: 40; }
 #toTop.show { display: block; }
 @media (min-width: 760px) { #toTop { display: none !important; } }

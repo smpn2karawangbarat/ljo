@@ -53,6 +53,7 @@
     if (parts.length === 0) return goHome();
     if (parts[0] === 'siswa' && parts[1]) return goDetail(decodeURIComponent(parts[1]));
     if (parts[0] === 'ujian' && parts[1] && parts[2]) return goExam(decodeURIComponent(parts[1]), parseInt(parts[2], 10));
+    if (parts[0] === 'rekap') return goRekap();
     return goHome();
   }
   window.addEventListener('hashchange', route);
@@ -63,7 +64,7 @@
   }
 
   function setView(which) {
-    ['home', 'detail', 'exam'].forEach(function (v) {
+    ['home', 'detail', 'exam', 'rekap'].forEach(function (v) {
       var el = $('view-' + v);
       if (v === which) el.classList.remove('hidden'); else el.classList.add('hidden');
     });
@@ -475,6 +476,66 @@
         });
       }
     });
+  }
+
+  // ---------- REKAP PSAS ----------
+  var btnRekap = $('btnRekap');
+  if (btnRekap) btnRekap.addEventListener('click', function () { location.hash = '#/rekap'; });
+  function goRekap() {
+    setView('rekap');
+    var box = $('view-rekap');
+    box.innerHTML = '<div class="loading">Memuat rekap...</div>';
+    api('getRekapPublik').then(renderRekap).catch(function (err) {
+      box.innerHTML = '<div class="card"><button class="back" onclick="location.hash=\'#/\'">&larr; Kembali</button><div class="error">Gagal memuat rekap: ' + esc(err.message) + '</div></div>';
+    });
+  }
+  function renderRekap(data) {
+    var box = $('view-rekap');
+    if (!data || !data.perGrade) { box.innerHTML = '<div class="card">Belum ada data rekap.</div>'; return; }
+    var html = '<div class="rekap-head"><h2>REKAP PSAS</h2><div class="rekap-stats">' +
+      '<div class="rekap-stat">Total Siswa<b>' + esc(String(data.totalSiswa)) + '</b></div>' +
+      '<div class="rekap-stat">Total Submit<b>' + esc(String(data.totalSubmit)) + '</b></div>' +
+      '<div class="rekap-stat">Tingkat<b>' + esc((data.grades || []).join(', ')) + '</b></div></div></div>';
+    html += '<div class="rekap-legend"><b class="blue">Biru</b> = jumlah yang sudah mengerjakan &nbsp;&middot;&nbsp; <b class="red">Merah</b> = jumlah belum mengerjakan &nbsp;&middot;&nbsp; sel kosong (merah muda) = tidak ada siswa pada kelas/mapel tersebut</div>';
+    (data.grades || []).forEach(function (g) {
+      var pg = data.perGrade[g];
+      if (!pg) return;
+      html += '<div class="rekap-grade-title">Tingkat ' + esc(g) + ' &mdash; ' + esc(String(pg.classes.length)) + ' kelas &middot; ' + esc(String(pg.totalSiswa)) + ' siswa</div>';
+      html += buildPivotTable_(pg, data, 'done', 'Jumlah Sudah Mengerjakan', 'blue');
+      html += buildPivotTable_(pg, data, 'pending', 'Jumlah Belum Mengerjakan', 'red');
+    });
+    box.innerHTML = html;
+  }
+  function buildPivotTable_(pg, data, type, title, colorClass) {
+    var mapels = pg.mapels || [];
+    if (!mapels.length) return '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(tidak ada mapel)</span></div></div>';
+    var html = '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(font ' + (colorClass === 'blue' ? 'biru' : 'merah') + ')</span></div>';
+    html += '<div class="rekap-wrap"><table class="rekap"><thead><tr><th>Kelas</th>';
+    mapels.forEach(function (m) { html += '<th>' + esc(m) + '</th>'; });
+    html += '<th>Total</th></tr></thead><tbody>';
+    var totals = {};
+    mapels.forEach(function (m) { totals[m] = 0; });
+    pg.classes.forEach(function (k) {
+      var rowTotal = 0;
+      html += '<tr><td class="cls">' + esc(k) + '</td>';
+      mapels.forEach(function (m) {
+        var done = data.done[k + '|' + m] || 0;
+        var siswa = data.classTotals[k] || 0;
+        var val = type === 'done' ? done : Math.max(0, siswa - done);
+        rowTotal += val;
+        totals[m] += val;
+        var cellClass = colorClass;
+        var cellText = String(val);
+        if (siswa === 0 || val === 0) { cellClass = 'empty'; cellText = siswa === 0 ? '-' : '0'; }
+        html += '<td class="' + cellClass + '">' + cellText + '</td>';
+      });
+      html += '<td><b>' + rowTotal + '</b></td></tr>';
+    });
+    html += '</tbody><tfoot><tr><td>TOTAL</td>';
+    var grand = 0;
+    mapels.forEach(function (m) { html += '<td>' + totals[m] + '</td>'; grand += totals[m]; });
+    html += '<td>' + grand + '</td></tr></tfoot></table></div></div>';
+    return html;
   }
 
   // ---------- Back to top ----------

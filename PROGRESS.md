@@ -2,7 +2,7 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 8 (LJO V.2.3 - mode perbaikan, deployment @9).
+Terakhir diperbarui: Sesi 9 (LJO V.2.4 - fitur REKAP PSAS, deployment @10).
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
@@ -140,6 +140,28 @@ Frontend GitHub Pages (`docs/`) disamakan dengan GAS (commit `5e76dbc`):
 
 Catatan terbuka: uji manual mode perbaikan di kedua frontend belum dilakukan (ubah `INFO!B6` ke `Tidak`/`Ya`, hard refresh Incognito); riwayat @7 dan @8 tidak tercatat.
 
+### Sesi 9 - REKAP PSAS (halaman rekap pivot per tingkat)
+Permintaan user: tombol "REKAP PSAS" di kanan judul header; halaman rekap berdasarkan sheet `REKAP` dengan tabel pivot (baris = kelas, kolom = mapel). Pivot 1 = jumlah SUDAH mengerjakan (font biru), pivot 2 di bawahnya = jumlah BELUM mengerjakan (font merah). Dibagi per tingkat. Border tabel harus terlihat; sel kosong ditandai merah muda.
+
+Perubahan `gas/Kode.js`:
+- Action API baru `getRekapPublik` di `API_ACTIONS_`.
+- Fungsi `getRekapPublik()`: membaca REKAP (kolom dicari lewat header), total siswa per kelas dari DATA-PESERTA, daftar mapel dari JADWAL (agar mapel yang belum dikerjakan tetap tampil) ditambah mapel dari REKAP. Mengembalikan `classes, mapels, done ('kelas|mapel' -> jumlah), classTotals, grades, perGrade, totalSiswa, totalSubmit`. `rows` hanya dipakai di server dan TIDAK dikirim ke klien.
+- Helper `fmtRekapCell_()` (Date -> yyyy-MM-dd HH:mm:ss).
+- PRIVASI: endpoint publik tanpa login, jadi respons hanya berisi agregat (jumlah per kelas/mapel). Nama, nopes, score, waktu, jawaban, dan HP tidak dikirim. Frontend memeriksa `data.perGrade` (bukan `data.rows`).
+
+Perubahan frontend (dibuat di KEDUANYA sesuai aturan dua frontend):
+- `gas/Index.html` dan `docs/index.html`: tombol `#btnRekap` (kelas `header-btn`) di kiri-atas blok judul, container `#view-rekap`, header dibungkus `.header-text`.
+- `gas/Index.html` dan `docs/app.js`: route `#/rekap`, `setView` menambah 'rekap', `goRekap`, `renderRekap`, `buildPivotTable_`. GAS memakai `google.script.run.getRekapPublik()`, GitHub Pages memakai `api('getRekapPublik')`.
+- CSS di `gas/Index.html` dan `docs/style.css`: `.header-btn`, `.rekap-*`, `table.rekap` (border 1px terlihat, header biru tua, baris TOTAL), `td.blue` (biru), `td.red` (merah), `td.empty` (merah muda).
+- Perilaku sel: siswa kelas = 0 tampil `-` (merah muda); nilai 0 tampil `0` (merah muda), termasuk pada pivot Belum bila semua siswa sudah mengerjakan. Ada baris dan kolom TOTAL.
+- Kolom mapel sama untuk semua tingkat (diambil dari JADWAL). Keputusan user: memang disamakan di semua tingkat.
+
+Perbaikan: `docs/style.css` sempat berisi blok CSS REKAP tiga kali (penulisan berulang oleh AI sebelumnya); dua salinan dihapus, tersisa satu.
+
+Perubahan terpisah (bukan bagian REKAP PSAS): `gas/tools.gs` ditulis ulang. Alat impor PSAS -> REKAP (awalan `T_`, menu 'Cek PSAS') diganti alat impor dari LINK PUBLIK SIM Sekolah (awalan `P_`, Supabase RPC `public_assessment_results`; sheet laporan `PUBLIK_LAPORAN`, `PUBLIK_BARU`, `PUBLIK_TANPA_PESERTA`). Fungsi lama sudah tidak ada. Catatan: file ini memuat URL dan key Supabase (publishable); pastikan aman jika repo dipublikasikan.
+
+Keputusan user: `gas/tools.gs` di-commit apa adanya. Langkah deploy: `clasp push --force`, `deploy.bat` (ID sama), set akses Anyone, uji Incognito di `gas/` dan `docs/` (`#/rekap`), lalu commit + `git push origin main`.
+
 ## 4. Keputusan Desain Penting
 
 1. **LJO = input jawaban dari kertas.** Tidak ada teks soal, tidak ada sheet soal.
@@ -259,3 +281,4 @@ Rekomendasi operasional:
 | @6 | LJO V.2.2 (layout jawaban + KUNCI + cache) | Lembar jawaban grid, select HP, sheet KUNCI, cache REKAP, waitLock 60s (ID lama) |
 | @7-@8 | tidak tercatat | Kemungkinan terkait pembuatan deployment ID baru |
 | @9 | LJO V.2.3 (mode perbaikan) | ID BARU `AKfycbyvy-su0k0g...`; INFO baris 6 + guard `mulaiUjian` |
+| @10 | LJO V.2.4 (REKAP PSAS) | ID sama; action `getRekapPublik` (agregat saja, tanpa data siswa); akses perlu di-set Anyone dan diuji Incognito |

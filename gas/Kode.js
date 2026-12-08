@@ -163,7 +163,8 @@ var API_ACTIONS_ = {
   getDetailLengkap: function (a) { return getDetailLengkap(a[0]); },
   mulaiUjian: function (a) { return mulaiUjian(a[0], a[1]); },
   saveProgress: function (a) { return saveProgress(a[0], a[1], a[2], a[3]); },
-  submitUjian: function (a) { return submitUjian(a[0], a[1], a[2], a[3]); }
+  submitUjian: function (a) { return submitUjian(a[0], a[1], a[2], a[3]); },
+  getRekapPublik: function (a) { return getRekapPublik(); }
 };
 
 function jsonOut_(obj) {
@@ -517,6 +518,119 @@ function clearSubmittedCache_(nopes) {
     cache.remove('LJO_SUBMITTED_' + nopes);
     cache.remove('LJO_REKAP_' + nopes);
   } catch (e) {}
+}
+
+// ========== REKAP PUBLIK (halaman REKAP PSAS) ==========
+/**
+ * Mengembalikan data rekap dari sheet REKAP untuk halaman REKAP PSAS.
+ * - rows: dipakai hanya di server untuk menghitung pivot; TIDAK dikirim ke klien (endpoint publik tanpa login, tidak boleh membocorkan nama/nopes/score/jawaban/HP).
+ * - classes: daftar kelas unik (dari DATA-PESERTA)
+ * - mapels: daftar mapel unik (dari REKAP)
+ * - done: peta "kelas|mapel" -> jumlah submit (untuk pivot)
+ * - classTotals: peta kelas -> jumlah siswa (dari DATA-PESERTA)
+ * - grades: daftar tingkat unik (7, 8, 9)
+ * - perGrade: per-tingkat { tingkat, classes, mapels, totalSiswa }
+ * - totalSiswa, totalSubmit
+ */
+function getRekapPublik() {
+  var ss = ss_(), C = CONFIG.SHEET;
+  var rows = [];
+  var rekapSh = ss.getSheetByName(C.REKAP);
+  if (rekapSh && rekapSh.getLastRow() > 1) {
+    var v = rekapSh.getDataRange().getValues();
+    var hdr = v[0].map(norm_);
+    var idx = {};
+    hdr.forEach(function (h, i) {
+      idx[String(h).toUpperCase().replace(/[^A-Z0-9_]/g, '')] = i;
+    });
+    var iTs = idx['TIMESTAMP'];
+    var iSc = idx['SCORE'];
+    var iNm = idx['NAMALENGKAP'];
+    var iNp = idx['NOMORPESERTA'];
+    var iKl = idx['KELAS'];
+    var iMp = idx['MATAPELAJARAN'];
+    var iMu = idx['MULAI'];
+    var iSs = idx['SELESAI'];
+    for (var i = 1; i < v.length; i++) {
+      var r = v[i];
+      if (!r.join('').trim()) continue;
+      rows.push({
+        timestamp: fmtRekapCell_(r[iTs]),
+        score: fmtRekapCell_(r[iSc]),
+        nama: fmtRekapCell_(r[iNm]),
+        nopes: fmtRekapCell_(r[iNp]),
+        kelas: fmtRekapCell_(r[iKl]),
+        mapel: fmtRekapCell_(r[iMp]),
+        mulai: fmtRekapCell_(r[iMu]),
+        selesai: fmtRekapCell_(r[iSs])
+      });
+    }
+  }
+
+  // DATA-PESERTA: total siswa per kelas + grup per tingkat
+  var ctx = pesertaCtx_();
+  var classTotals = {};
+  var gradeClasses = {};
+  ctx.t.rows.forEach(function (r) {
+    var k = norm_(r[ctx.idx.kls]);
+    if (!k) return;
+    classTotals[k] = (classTotals[k] || 0) + 1;
+    var t = tingkatOf_(k);
+    if (!gradeClasses[t]) gradeClasses[t] = {};
+    gradeClasses[t][k] = true;
+  });
+  var classes = Object.keys(classTotals).sort(naturalSort_);
+  var grades = Object.keys(gradeClasses).sort(naturalSort_);
+
+  // Mapel: urutan JADWAL (agar mapel yang belum dikerjakan tetap tampil); tambahan dari REKAP bila tidak ada di JADWAL
+  var mapels = [];
+  var mapelSeen = {};
+  try {
+    getJadwal().forEach(function (j) { if (j.mapel && !mapelSeen[j.mapel]) { mapelSeen[j.mapel] = true; mapels.push(j.mapel); } });
+  } catch (e) { /* JADWAL opsional untuk halaman ini */ }
+  rows.forEach(function (r) { if (r.mapel && !mapelSeen[r.mapel]) { mapelSeen[r.mapel] = true; mapels.push(r.mapel); } });
+
+  // Pivot done: "kelas|mapel" -> jumlah
+  var done = {};
+  rows.forEach(function (r) {
+    if (!r.kelas || !r.mapel) return;
+    var key = r.kelas + '|' + r.mapel;
+    done[key] = (done[key] || 0) + 1;
+  });
+
+  // Per-grade: kelas + mapel yang muncul di tingkat tersebut
+  var perGrade = {};
+  grades.forEach(function (t) {
+    var gClasses = Object.keys(gradeClasses[t]).sort(naturalSort_);
+    var gMapels = mapels.slice();
+    var gTotalSiswa = 0;
+    gClasses.forEach(function (k) { gTotalSiswa += (classTotals[k] || 0); });
+    perGrade[t] = {
+      tingkat: t,
+      classes: gClasses,
+      mapels: gMapels,
+      totalSiswa: gTotalSiswa
+    };
+  });
+
+  return {
+    classes: classes,
+    mapels: mapels,
+    done: done,
+    classTotals: classTotals,
+    grades: grades,
+    perGrade: perGrade,
+    totalSiswa: ctx.t.rows.length,
+    totalSubmit: rows.length
+  };
+}
+
+/** Format cell REKAP: Date -> "yyyy-MM-dd HH:mm:ss"; number -> number; lain -> string trim. */
+function fmtRekapCell_(v) {
+  if (v == null) return '';
+  if (v instanceof Date) return fmtDT_(v);
+  if (typeof v === 'number') return v;
+  return String(v).trim();
 }
 
 // ========== Progress (resume) ==========
