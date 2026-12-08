@@ -134,12 +134,16 @@ table.jadwal td .sub { font-size: 11px; color: var(--muted); display: block; mar
 .notice.ok { background: #e7f5ee; color: var(--ok); }
 .sticky-actions { position: sticky; bottom: 0; background: linear-gradient(to top, #f4f6f8 70%, rgba(244,246,248,0)); padding: 12px 0 4px; z-index: 10; }
 /* Header REKAP button */
+.header-left { flex: 1; }
+.header-center { flex: 1; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.header-center h1 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(18px, 5vw, 22px); letter-spacing: 1px; }
+.header-center .sub { display: flex; justify-content: center; gap: 4px; }
+.header-center:active { opacity: .8; }
+@media (hover: hover) { .header-center:hover { opacity: .9; } }
 .header-btn { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .3px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
 .header-btn:active { background: rgba(255,255,255,.32); }
-.title-row { display: flex; align-items: center; gap: 10px; }
-.home-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); cursor: pointer; }
-.home-btn:active { background: rgba(255,255,255,.32); }
-@media (hover: hover) { .home-btn:hover { background: rgba(255,255,255,.32); } }
+.header-right { flex: 1; display: flex; justify-content: flex-end; }
+table.rekap td.plain { background: #fff; color: #9aa5b1; }
 @media (hover: hover) { .header-btn:hover { background: rgba(255,255,255,.32); border-color: rgba(255,255,255,.7); } }
 /* REKAP PSAS view */
 .rekap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -157,7 +161,7 @@ table.rekap thead th { background: #1F4E78; color: #fff; font-size: 12px; font-w
 table.rekap tbody td.cls { text-align: left; font-weight: 600; background: #f7f9fb; }
 table.rekap tfoot td { font-weight: 700; background: #eef1f5; border: 1px solid #b8c2cc; }
 table.rekap td.blue { color: #1a5fb4; font-weight: 600; }
-table.rekap td.red { color: #d93025; font-weight: 600; }
+table.rekap td.red { background: #fde0e0; color: #d93025; font-weight: 700; }
 table.rekap td.empty { background: #ffd6e0; color: #b42318; }
 /* Tab Rekap (sticky di bawah header) */
 .rekap-tabs { position: sticky; top: 60px; z-index: 30; display: flex; gap: 8px; background: #f4f6f8; padding: 8px 0; margin-bottom: 10px; }

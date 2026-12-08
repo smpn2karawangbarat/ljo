@@ -481,11 +481,15 @@
   // ---------- REKAP PSAS ----------
   var btnRekap = $('btnRekap');
   if (btnRekap) btnRekap.addEventListener('click', function () { location.hash = '#/rekap'; });
-  var btnHome = $('btnHome');
-  if (btnHome) btnHome.addEventListener('click', function () {
+  function pressHome_() {
     if (location.hash === '' || location.hash === '#/' || location.hash === '#') { goHome(); window.scrollTo(0, 0); }
     else location.hash = '#/';
-  });
+  }
+  var headerHome = $('headerHome');
+  if (headerHome) {
+    headerHome.addEventListener('click', pressHome_);
+    headerHome.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pressHome_(); } });
+  }
   function goRekap() {
     setView('rekap');
     var box = $('view-rekap');
@@ -581,9 +585,13 @@
         var val = type === 'done' ? done : Math.max(0, siswa - done);
         rowTotal += val;
         totals[m] += val;
+        // cell merah jika ada angkanya, putih (plain) jika "-"
         var cellClass = colorClass;
         var cellText = String(val);
-        if (siswa === 0 || done === 0 || val === 0) { cellClass = 'empty'; cellText = '-'; }
+        if (siswa === 0 || val === 0) {
+          cellClass = 'plain';
+          cellText = '-';
+        }
         html += '<td class="' + cellClass + '">' + cellText + '</td>';
       });
       html += '</tr>';

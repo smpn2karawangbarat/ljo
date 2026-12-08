@@ -143,13 +143,16 @@
 
     /* Header REKAP button */
     header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    header .header-text { flex: 1; min-width: 0; }
+    .header-left { flex: 1; }
+    .header-center { flex: 1; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .header-center h1 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(18px, 5vw, 22px); letter-spacing: 1px; }
+    .header-center .sub { display: flex; justify-content: center; gap: 4px; }
+    .header-center:active { opacity: .8; }
+    @media (hover: hover) { .header-center:hover { opacity: .9; } }
     .header-btn { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .3px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
     .header-btn:active { background: rgba(255,255,255,.32); }
-    .title-row { display: flex; align-items: center; gap: 10px; }
-    .home-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.45); cursor: pointer; }
-    .home-btn:active { background: rgba(255,255,255,.32); }
-    @media (hover: hover) { .home-btn:hover { background: rgba(255,255,255,.32); } }
+    .header-right { flex: 1; display: flex; justify-content: flex-end; }
+    table.rekap td.plain { background: #fff; color: #9aa5b1; }
     @media (hover: hover) { .header-btn:hover { background: rgba(255,255,255,.32); border-color: rgba(255,255,255,.7); } }
 
     /* REKAP PSAS view */
@@ -168,7 +171,7 @@
     table.rekap tbody td.cls { text-align: left; font-weight: 600; background: #f7f9fb; }
     table.rekap tfoot td { font-weight: 700; background: #eef1f5; }
     table.rekap td.blue { color: #1a5fb4; font-weight: 600; }
-    table.rekap td.red { color: #d93025; font-weight: 600; }
+    table.rekap td.red { background: #fde0e0; color: #d93025; font-weight: 700; }
     table.rekap td.empty { background: #ffd6e0; color: #b42318; }
     .rekap-tabs { position: sticky; top: 60px; z-index: 30; display: flex; gap: 8px; background: #f4f6f8; padding: 8px 0; margin-bottom: 10px; }
     .rekap-tabs button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid #cbd2d9; background: #fff; color: #323f4b; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -182,11 +185,17 @@
 </head>
 <body>
 <header>
-  <div class="header-text">
-    <div class="title-row"><h1 id="hTitle">LJO</h1><button id="btnHome" class="home-btn" type="button" title="Kembali ke Home" aria-label="Kembali ke Home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button></div>
+  <div class="header-left"></div>
+  <div class="header-center" id="headerHome" title="Kembali ke Home">
+    <h1 id="hTitle">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+      LJO
+    </h1>
     <div class="sub"><b id="hSub">Lembar Jawaban Online</b> &middot; <span id="hSekolah">SMPN 2 Karawang Barat</span></div>
   </div>
-  <button id="btnRekap" class="header-btn" type="button" title="Lihat Rekap PSAS">REKAP PSAS</button>
+  <div class="header-right">
+    <button id="btnRekap" class="header-btn" type="button" title="Lihat Rekap PSAS">REKAP PSAS</button>
+  </div>
 </header>
 <main>
   <div id="view-home"></div>
@@ -682,11 +691,15 @@
   // ---------- REKAP PSAS ----------
   var btnRekap = $('btnRekap');
   if (btnRekap) btnRekap.addEventListener('click', function () { location.hash = '#/rekap'; });
-  var btnHome = $('btnHome');
-  if (btnHome) btnHome.addEventListener('click', function () {
+  function pressHome_() {
     if (location.hash === '' || location.hash === '#/' || location.hash === '#') { goHome(); window.scrollTo(0, 0); }
     else location.hash = '#/';
-  });
+  }
+  var headerHome = $('headerHome');
+  if (headerHome) {
+    headerHome.addEventListener('click', pressHome_);
+    headerHome.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pressHome_(); } });
+  }
 
   function goRekap() {
     setView('rekap');
@@ -802,11 +815,11 @@
         }
         rowTotal += val;
         totals[m] += val;
-        // empty cell (pink) jika siswa=0 (kelas tak punya siswa di mapel ini) atau val=0 pada mode done
+        // cell merah jika ada angkanya, putih (plain) jika "-"
         var cellClass = colorClass;
         var cellText = String(val);
-        if (siswa === 0 || done === 0 || val === 0) {
-          cellClass = 'empty';
+        if (siswa === 0 || val === 0) {
+          cellClass = 'plain';
           cellText = '-';
         }
         html += '<td class="' + cellClass + '">' + cellText + '</td>';
