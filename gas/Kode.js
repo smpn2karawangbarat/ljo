@@ -142,12 +142,45 @@ function readTable_(name) {
   return { headers: headers, rows: rows };
 }
 
-// ========== doGet ==========
+// ========== doGet / doPost ==========
+// doGet: halaman lama (cadangan) tetap disajikan; ?api=ping untuk cek API.
 function doGet(e) {
+  if (e && e.parameter && e.parameter.api === 'ping') {
+    return jsonOut_({ ok: true, name: 'LJO API', time: Date.now() });
+  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('LJO - Lembar Jawaban Online')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+var API_ACTIONS_ = {
+  getInfo: function (a) { return getInfo(); },
+  getTingkat: function (a) { return getTingkat(); },
+  getKelas: function (a) { return getKelas(a[0]); },
+  getSiswa: function (a) { return getSiswa(a[0], a[1]); },
+  searchSiswa: function (a) { return searchSiswa(a[0], a[1], a[2]); },
+  getDetailLengkap: function (a) { return getDetailLengkap(a[0]); },
+  mulaiUjian: function (a) { return mulaiUjian(a[0], a[1]); },
+  saveProgress: function (a) { return saveProgress(a[0], a[1], a[2], a[3]); },
+  submitUjian: function (a) { return submitUjian(a[0], a[1], a[2], a[3]); }
+};
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Body JSON dikirim sebagai text/plain (tanpa preflight CORS): {"action":"...","args":[...]}
+function doPost(e) {
+  try {
+    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var fn = API_ACTIONS_.hasOwnProperty(body.action) ? API_ACTIONS_[body.action] : null;
+    if (!fn) return jsonOut_({ ok: false, message: 'Aksi tidak dikenal: ' + body.action });
+    var args = Array.isArray(body.args) ? body.args : [];
+    return jsonOut_({ ok: true, data: fn(args) });
+  } catch (err) {
+    return jsonOut_({ ok: false, message: (err && err.message) || String(err) });
+  }
 }
 
 // ========== INFO ==========

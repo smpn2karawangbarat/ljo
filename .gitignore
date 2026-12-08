@@ -1,0 +1,18 @@
+# Data siswa dan hasil ujian (jangan dipublikasikan)
+*.xlsx
+*.xls
+*.csv
+LAPORAN_*.md
+
+# Skrip bantu lokal
+_*.py
+__pycache__/
+
+# Konfigurasi clasp lokal (Script ID)
+.clasp.json
+.clasprc.json
+
+# Lain-lain
+.vscode/
+node_modules/
+*.log

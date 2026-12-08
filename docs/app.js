@@ -1,160 +1,3 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <base target="_top">
-  <meta charset="utf-8">
-  <meta name="theme-color" content="#0b5ed7">
-  <title>LJO - Lembar Jawaban Online</title>
-  <style>
-    :root {
-      --blue: #0b5ed7; --blue-dark: #0a4daf; --blue-soft: #eef4ff;
-      --line: #e4e7eb; --muted: #6b7280; --ink: #1f2933;
-      --danger: #b42318; --ok: #0a7f45; --warn: #b45309;
-      --radius: 12px; --tap: 46px;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html { -webkit-text-size-adjust: 100%; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f8; color: var(--ink); line-height: 1.4; overflow-x: hidden; }
-    header { position: sticky; top: 0; z-index: 50; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); color: #fff; padding: max(12px, env(safe-area-inset-top)) 16px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
-    header h1 { margin: 0; font-size: clamp(18px, 5vw, 22px); letter-spacing: 1px; }
-    header .sub { font-size: clamp(11px, 3.2vw, 13px); opacity: .95; margin-top: 2px; }
-    header .sub b { font-weight: 600; }
-    main { max-width: 760px; margin: 0 auto; padding: 14px 14px calc(24px + env(safe-area-inset-bottom)); }
-    .card { background: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
-    .card h2 { margin: 0 0 10px; font-size: 16px; color: #323f4b; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #323f4b; }
-    select, input[type=text] { width: 100%; min-height: var(--tap); padding: 11px 12px; font-size: 16px; border: 1px solid #cbd2d9; border-radius: 10px; background: #fff; color: var(--ink); appearance: none; -webkit-appearance: none; }
-    select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 38px; }
-    select:focus, input[type=text]:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11,94,215,.15); }
-    .row { display: grid; gap: 12px; }
-    @media (min-width: 520px) { .row { grid-template-columns: 1fr 1fr; } }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
-    .petunjuk ol { margin: 8px 0 0; padding-left: 20px; }
-    .petunjuk li { font-size: 13px; color: #4a5568; margin-bottom: 4px; }
-
-    ul.list { list-style: none; margin: 0; padding: 0; }
-    ul.list li { padding: 14px; min-height: var(--tap); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; transition: background .15s, border-color .15s; }
-    ul.list li:active { background: var(--blue-soft); border-color: #a9c4ff; }
-    @media (hover: hover) { ul.list li:hover { background: var(--blue-soft); border-color: #a9c4ff; } }
-    ul.list li .nama { font-weight: 500; word-break: break-word; }
-    ul.list li .nopes { font-size: 12px; color: var(--muted); white-space: nowrap; }
-
-    .search-wrap { position: relative; }
-    ul.ac { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #cbd2d9; border-radius: 10px; max-height: min(50vh, 320px); overflow-y: auto; box-shadow: 0 10px 24px rgba(0,0,0,.14); -webkit-overflow-scrolling: touch; }
-    ul.ac li { padding: 13px 14px; min-height: var(--tap); cursor: pointer; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #f0f2f4; }
-    ul.ac li:last-child { border-bottom: none; }
-    ul.ac li.active, ul.ac li:active { background: var(--blue-soft); }
-    @media (hover: hover) { ul.ac li:hover { background: var(--blue-soft); } }
-    ul.ac li .meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
-    ul.ac li.empty { cursor: default; color: var(--muted); justify-content: center; }
-
-    .detail { display: grid; grid-template-columns: 1fr; gap: 6px 14px; }
-    @media (min-width: 480px) { .detail { grid-template-columns: max-content 1fr; } }
-    .detail .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
-    .detail .v { font-size: 15px; font-weight: 500; word-break: break-word; }
-    .big { font-size: 18px; font-weight: 700; color: var(--blue); }
-
-    .jadwal-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
-    table.jadwal { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; }
-    table.jadwal th, table.jadwal td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-    table.jadwal th { background: #f7f9fb; font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
-    table.jadwal td .mp { font-weight: 600; }
-    table.jadwal td .sub { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px 14px; font-size: 14px; font-weight: 600; border-radius: 10px; border: none; cursor: pointer; text-decoration: none; white-space: nowrap; }
-    .btn-primary { background: var(--blue); color: #fff; }
-    .btn-primary:active { background: var(--blue-dark); }
-    .btn-secondary { background: #eef1f5; color: #323f4b; }
-    .btn-disabled, .btn:disabled { background: #e9edf2 !important; color: #9aa5b1 !important; cursor: not-allowed !important; }
-    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-    .badge-ok { background: #e7f5ee; color: var(--ok); }
-    .badge-warn { background: #fef3e2; color: var(--warn); }
-    .badge-info { background: var(--blue-soft); color: var(--blue); }
-    .badge-muted { background: #eef1f5; color: #6b7280; }
-
-    .exam-head { background: #fff; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    .exam-head .who b { color: var(--blue); }
-    .exam-head .who div { font-size: 14px; line-height: 1.5; }
-    .exam-head .exam-mapel { font-size: 15px; font-weight: 700; color: #0b3a8f; }
-    .exam-head .exam-meta { font-size: 12px; color: var(--muted); }
-
-    .q { background: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
-    .q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-    .q-no { font-weight: 700; color: var(--blue); font-size: 15px; }
-    .q-body { font-size: 15px; color: #4a5568; }
-    .q-body em { color: var(--muted); }
-    .opts { display: grid; gap: 8px; margin-top: 12px; }
-    .opt { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 15px; transition: background .12s, border-color .12s; }
-    .opt input { width: 18px; height: 18px; accent-color: var(--blue); margin: 0; flex-shrink: 0; }
-    .opt:active { background: var(--blue-soft); }
-    .opt.sel { background: var(--blue-soft); border-color: var(--blue); font-weight: 600; }
-    @media (hover: hover) { .opt:hover { background: var(--blue-soft); } }
-
-    .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 14px; }
-    .pager .info { font-size: 13px; color: var(--muted); text-align: center; flex: 1; }
-    .pages { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
-    .pages button { min-width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: #323f4b; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .pages button.cur { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .pages button.answered { border-color: #a9c4ff; background: var(--blue-soft); }
-    .pages button.cur.answered { background: var(--blue); color: #fff; }
-
-    /* Lembar jawaban: baris = nomor soal, kolom = A/B/C/D (gaya sama seperti pagination) */
-    .answer-grid { display: grid; gap: 8px; margin: 4px 0 12px; }
-    .answer-row { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 10px; }
-    .answer-row .qnum { font-size: 15px; font-weight: 700; color: var(--blue); text-align: center; }
-    .answer-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .answer-opts .ans-btn { min-width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: #323f4b; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
-    .answer-opts .ans-btn:active { background: var(--blue-soft); }
-    @media (hover: hover) { .answer-opts .ans-btn:hover { background: var(--blue-soft); } }
-    .answer-opts .ans-btn.cur { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .answer-opts .ans-btn.cur:active { background: var(--blue-dark); }
-    #hpSelect { width: 100%; min-height: var(--tap); padding: 11px 12px; font-size: 16px; border: 1px solid #cbd2d9; border-radius: 10px; background-color: #fff; color: var(--ink); appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 38px; }
-    #hpSelect:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11,94,215,.15); }
-
-    .hp-group { display: grid; gap: 8px; }
-    .hp-opt { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 15px; }
-    .hp-opt input { width: 18px; height: 18px; accent-color: var(--blue); margin: 0; }
-    .hp-opt.sel { background: var(--blue-soft); border-color: var(--blue); }
-
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-    .actions .btn { flex: 1; min-height: var(--tap); }
-
-    .modal-back { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
-    .modal { background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
-    .modal h3 { margin: 0 0 10px; font-size: 17px; }
-    .modal p { margin: 0 0 8px; font-size: 14px; color: #4a5568; }
-    .modal .m-actions { display: flex; gap: 10px; margin-top: 16px; }
-    .modal .m-actions .btn { flex: 1; min-height: 42px; }
-    .modal .icon { font-size: 28px; line-height: 1; margin-bottom: 8px; }
-    .modal .icon.warn { color: var(--warn); }
-    .modal .icon.err { color: var(--danger); }
-    .modal .icon.ok { color: var(--ok); }
-
-    .loading { padding: 20px; text-align: center; color: var(--muted); }
-    .error { color: var(--danger); font-size: 13px; margin-top: 8px; }
-    .hidden { display: none !important; }
-    .back { background: none; border: none; color: var(--blue); cursor: pointer; padding: 6px 0; font-size: 14px; min-height: 32px; }
-    .notice { background: #fef3e2; color: var(--warn); border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 12px; }
-    .notice.ok { background: #e7f5ee; color: var(--ok); }
-    .sticky-actions { position: sticky; bottom: 0; background: linear-gradient(to top, #f4f6f8 70%, rgba(244,246,248,0)); padding: 12px 0 4px; z-index: 10; }
-    #toTop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; border: none; font-size: 20px; cursor: pointer; display: none; box-shadow: 0 4px 12px rgba(11,94,215,.35); z-index: 40; }
-    #toTop.show { display: block; }
-    @media (min-width: 760px) { #toTop { display: none !important; } }
-  </style>
-</head>
-<body>
-<header>
-  <h1 id="hTitle">LJO</h1>
-  <div class="sub"><b id="hSub">Lembar Jawaban Online</b> &middot; <span id="hSekolah">SMPN 2 Karawang Barat</span></div>
-</header>
-<main>
-  <div id="view-home"></div>
-  <div id="view-detail" class="hidden"></div>
-  <div id="view-exam" class="hidden"></div>
-</main>
-<button id="toTop" aria-label="Kembali ke atas">&uarr;</button>
-<div id="modalRoot"></div>
-
-<script>
 (function () {
   'use strict';
 
@@ -264,25 +107,25 @@
   }
 
   function loadTingkat() {
-    google.script.run.withSuccessHandler(function (arr) {
+    api('getTingkat').then(function (arr) {
       var sel = $('tingkat'); if (!sel) return;
       sel.innerHTML = '<option value="">-- Semua Tingkat --</option>';
       arr.forEach(function (t) { var o = document.createElement('option'); o.value = t; o.textContent = 'Tingkat ' + t; sel.appendChild(o); });
-    }).withFailureHandler(function (err) {
+    }).catch(function (err) {
       var h = $('hint1'); if (h) h.innerHTML = '<span class="error">Gagal memuat tingkat: ' + esc(err.message) + '</span>';
-    }).getTingkat();
+    });
   }
 
   function loadKelas(tingkat) {
     var sel = $('kelas'); if (!sel) return;
     sel.innerHTML = '<option value="">-- memuat --</option>';
-    google.script.run.withSuccessHandler(function (arr) {
+    api('getKelas', [tingkat || '']).then(function (arr) {
       sel.innerHTML = '<option value="">-- Semua Kelas --</option>';
       arr.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
-    }).withFailureHandler(function (err) {
+    }).catch(function (err) {
       sel.innerHTML = '<option value="">-- gagal --</option>';
       var h = $('hint1'); if (h) h.innerHTML = '<span class="error">Gagal memuat kelas: ' + esc(err.message) + '</span>';
-    }).getKelas(tingkat || '');
+    });
   }
 
   function bindHome() {
@@ -314,7 +157,7 @@
     show('step2');
     var ul = $('listSiswa');
     ul.innerHTML = '<li class="loading">Memuat siswa...</li>';
-    google.script.run.withSuccessHandler(function (list) {
+    api('getSiswa', [kelas, state.tingkat || '']).then(function (list) {
       ul.innerHTML = '';
       if (!list.length) { ul.innerHTML = '<li class="loading">Tidak ada siswa.</li>'; return; }
       list.forEach(function (s) {
@@ -323,19 +166,19 @@
         li.addEventListener('click', function () { openSiswa(s.noPeserta); });
         ul.appendChild(li);
       });
-    }).withFailureHandler(function (err) {
+    }).catch(function (err) {
       ul.innerHTML = '';
       $('errSiswa').textContent = 'Gagal memuat siswa: ' + err.message; show('errSiswa');
-    }).getSiswa(kelas, state.tingkat || '');
+    });
   }
 
   function doSearch() {
     var q = $('q').value.trim();
     if (q.length < 2) { closeAc(); return; }
-    google.script.run.withSuccessHandler(renderAc).withFailureHandler(function (err) {
+    api('searchSiswa', [q, state.tingkat || '', state.kelas || '']).then(renderAc).catch(function (err) {
       $('acList').innerHTML = '<li class="empty">Gagal: ' + esc(err.message) + '</li>';
       $('acList').classList.remove('hidden');
-    }).searchSiswa(q, state.tingkat || '', state.kelas || '');
+    });
   }
   function renderAc(list) {
     var ul = $('acList'); state.acItems = list || []; state.acIndex = -1;
@@ -363,9 +206,9 @@
     setView('detail');
     var box = $('view-detail');
     box.innerHTML = '<div class="loading">Memuat data siswa...</div>';
-    google.script.run.withSuccessHandler(renderDetail).withFailureHandler(function (err) {
+    api('getDetailLengkap', [nopes]).then(renderDetail).catch(function (err) {
       box.innerHTML = '<div class="card"><button class="back" onclick="location.hash=\'#/\'">&larr; Kembali</button><div class="error">Gagal memuat: ' + esc(err.message) + '</div></div>';
-    }).getDetailLengkap(nopes);
+    });
   }
 
   function renderDetail(res) {
@@ -426,7 +269,7 @@
 
   function startExam(nopes, mid, btn) {
     if (btn) btn.disabled = true;
-    google.script.run.withSuccessHandler(function (res) {
+    api('mulaiUjian', [nopes, mid]).then(function (res) {
       if (res && res.error) {
         if (res.error === 'submitted') {
           modal({ title: 'Tidak Dapat Dikerjakan', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn' });
@@ -442,20 +285,20 @@
         return;
       }
       location.hash = '#/ujian/' + encodeURIComponent(nopes) + '/' + mid;
-    }).withFailureHandler(function (err) {
+    }).catch(function (err) {
       modal({ title: 'Gagal', bodyHtml: '<p>' + esc(err.message) + '</p>', icon: 'x', iconType: 'err' });
       if (btn) btn.disabled = false;
-    }).mulaiUjian(nopes, mid);
+    });
   }
 
   // ---------- EXAM ----------
   function goExam(nopes, mid) {
     setView('exam');
     $('view-exam').innerHTML = '<div class="loading">Menyiapkan ujian...</div>';
-    google.script.run.withSuccessHandler(renderExam).withFailureHandler(function (err) {
+    api('mulaiUjian', [nopes, mid]).then(renderExam).catch(function (err) {
       $('view-exam').innerHTML = '<div class="card"><button class="back" id="exBack">&larr; Kembali</button><div class="error">' + esc(err.message) + '</div></div>';
       var b = $('exBack'); if (b) b.addEventListener('click', function () { location.hash = '#/siswa/' + encodeURIComponent(nopes); });
-    }).mulaiUjian(nopes, mid);
+    });
   }
 
   function renderExam(res) {
@@ -555,7 +398,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       if (!state.exam) return;
-      google.script.run.saveProgress(state.exam.siswa.noPeserta, state.exam.jadwal.index, state.answers, state.hp);
+      api('saveProgress', [state.exam.siswa.noPeserta, state.exam.jadwal.index, state.answers, state.hp]);
     }, 800);
   }
 
@@ -577,7 +420,7 @@
       okText: 'Kirim', cancelText: 'Batal',
       onOk: function () {
         $('exSubmit').disabled = true;
-        google.script.run.withSuccessHandler(function (res) {
+        api('submitUjian', [ex.siswa.noPeserta, ex.jadwal.index, state.answers, state.hp]).then(function (res) {
           if (res && res.error) {
             if (res.error === 'incomplete') modal({ title: 'Masih Ada Soal Kosong', bodyHtml: '<p>Nomor belum dijawab: <b>' + (res.unanswered || []).join(', ') + '</b></p>', icon: '!', iconType: 'warn', okText: 'OK' });
             else if (res.error === 'submitted') modal({ title: 'Tidak Dapat Dikirim', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn', okText: 'OK', onOk: function () { location.hash = '#/siswa/' + encodeURIComponent(ex.siswa.noPeserta); } });
@@ -586,10 +429,10 @@
             return;
           }
           modal({ title: 'Terkirim', bodyHtml: '<p>Jawaban Anda telah dikirim pada ' + esc(res.selesai) + '.</p><p>Anda dapat menutup halaman ini.</p>', icon: 'v', iconType: 'ok', okText: 'Selesai', onOk: function () { location.hash = '#/siswa/' + encodeURIComponent(ex.siswa.noPeserta); } });
-        }).withFailureHandler(function (err) {
+        }).catch(function (err) {
           modal({ title: 'Gagal', bodyHtml: '<p>' + esc(err.message) + '</p>', icon: 'x', iconType: 'err' });
           $('exSubmit').disabled = false;
-        }).submitUjian(ex.siswa.noPeserta, ex.jadwal.index, state.answers, state.hp);
+        });
       }
     });
   }
@@ -602,17 +445,14 @@
   toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
   // ---------- INIT ----------
-  google.script.run.withSuccessHandler(function (info) {
+  api('getInfo').then(function (info) {
     INFO = info || {};
     if (info.title) $('hTitle').textContent = info.title;
     if (info.subtitle) $('hSub').textContent = info.subtitle;
     if (info.sekolah) $('hSekolah').textContent = info.sekolah;
     document.title = (info.title || 'LJO') + ' - ' + (info.subtitle || '');
     route();
-  }).withFailureHandler(function () {
+  }).catch(function () {
     route();
-  }).getInfo();
+  });
 })();
-</script>
-</body>
-</html>

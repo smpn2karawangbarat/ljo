@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="theme-color" content="#0b5ed7">
+  <title>LJO - Lembar Jawaban Online</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="hTitle">LJO</h1>
+  <div class="sub"><b id="hSub">Lembar Jawaban Online</b> &middot; <span id="hSekolah">SMPN 2 Karawang Barat</span></div>
+</header>
+<main>
+  <div id="view-home"></div>
+  <div id="view-detail" class="hidden"></div>
+  <div id="view-exam" class="hidden"></div>
+</main>
+<button id="toTop" aria-label="Kembali ke atas">&uarr;</button>
+<div id="modalRoot"></div>
+
+<script>
+// API Configuration - update this URL after deploying GAS
+var API_URL = 'https://script.google.com/macros/s/AKfycbzpLS6.../exec';
+
+// API helper function
+function api(action, args) {
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: action, args: args || [] })
+  })
+  .then(function(response) { return response.json(); })
+  .then(function(result) {
+    if (!result.ok) {
+      throw new Error(result.message || 'Terjadi kesalahan');
+    }
+    return result.data;
+  });
+}
+</script>
+<script src="app.js"></script>
+</body>
+</html>
