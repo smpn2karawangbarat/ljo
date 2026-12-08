@@ -2,7 +2,7 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 9 (LJO V.2.4 - fitur REKAP PSAS, deployment @10).
+Terakhir diperbarui: Sesi 9 (LJO V.2.5 - REKAP PSAS dengan tab Rekap Kirim + Rekap Nilai, deployment @11).
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
@@ -162,6 +162,16 @@ Perubahan terpisah (bukan bagian REKAP PSAS): `gas/tools.gs` ditulis ulang. Alat
 
 Keputusan user: `gas/tools.gs` di-commit apa adanya. Langkah deploy: `clasp push --force`, `deploy.bat` (ID sama), set akses Anyone, uji Incognito di `gas/` dan `docs/` (`#/rekap`), lalu commit + `git push origin main`.
 
+### Sesi 9b - LJO V.2.5 (revisi REKAP PSAS: dua tab)
+Permintaan user: (a) tombol REKAP PSAS di kanan header; (b) dua tab sticky: "Rekap Kirim" dan "Rekap Nilai"; (c) Rekap Kirim: angka 0 diganti strip `-` (pivot Sudah dan Belum, sel merah muda), kolom TOTAL di kanan dihapus; (d) Rekap Nilai: baris = semua siswa, kolom = mapel, nilai = score, belum kirim `-` merah muda, satu tabel per tingkat, kolom Rata-rata di kanan, baris bawah Rata-rata/Maksimum/Minimum/St. Deviasi; (e) hapus keterangan legenda dan keterangan font di judul tabel.
+
+Perubahan:
+- `gas/Kode.js`: `perGrade[t].siswa` = daftar `{nama, kelas, nilai[]}` (nilai searah `mapels`, `null` bila belum ada score). Nilai dicocokkan di server lewat nopes+mapel; nopes TIDAK dikirim. Catatan privasi: endpoint publik kini membawa nama siswa dan nilainya (kebutuhan fitur Rekap Nilai).
+- `gas/Index.html`, `docs/app.js`, `docs/index.html`, `docs/style.css`: tab (`.rekap-tabs`, sticky `top: 60px`), `buildNilaiTable_`, `rekapTabsHtml_`, strip untuk nol, tanpa total, tombol di kanan.
+- St. Deviasi memakai rumus populasi. Rata-rata siswa = rata-rata mapel yang sudah ada nilainya. Score kosong di REKAP tampil `-`.
+
+Deploy: @11 (ID sama).
+
 ## 4. Keputusan Desain Penting
 
 1. **LJO = input jawaban dari kertas.** Tidak ada teks soal, tidak ada sheet soal.
@@ -281,4 +291,5 @@ Rekomendasi operasional:
 | @6 | LJO V.2.2 (layout jawaban + KUNCI + cache) | Lembar jawaban grid, select HP, sheet KUNCI, cache REKAP, waitLock 60s (ID lama) |
 | @7-@8 | tidak tercatat | Kemungkinan terkait pembuatan deployment ID baru |
 | @9 | LJO V.2.3 (mode perbaikan) | ID BARU `AKfycbyvy-su0k0g...`; INFO baris 6 + guard `mulaiUjian` |
+| @11 | LJO V.2.5 (REKAP PSAS 2 tab) | ID sama; Rekap Nilai per siswa; akses perlu dicek Anyone |
 | @10 | LJO V.2.4 (REKAP PSAS) | ID sama; action `getRekapPublik` (agregat saja, tanpa data siswa); akses perlu di-set Anyone dan diuji Incognito |

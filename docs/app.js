@@ -492,27 +492,79 @@
   function renderRekap(data) {
     var box = $('view-rekap');
     if (!data || !data.perGrade) { box.innerHTML = '<div class="card">Belum ada data rekap.</div>'; return; }
-    var html = '<div class="rekap-head"><h2>REKAP PSAS</h2><div class="rekap-stats">' +
+    REKAP_LAST = data;
+    var html = rekapTabsHtml_() + '<div class="rekap-head"><h2>REKAP PSAS</h2><div class="rekap-stats">' +
       '<div class="rekap-stat">Total Siswa<b>' + esc(String(data.totalSiswa)) + '</b></div>' +
       '<div class="rekap-stat">Total Submit<b>' + esc(String(data.totalSubmit)) + '</b></div>' +
       '<div class="rekap-stat">Tingkat<b>' + esc((data.grades || []).join(', ')) + '</b></div></div></div>';
-    html += '<div class="rekap-legend"><b class="blue">Biru</b> = jumlah yang sudah mengerjakan &nbsp;&middot;&nbsp; <b class="red">Merah</b> = jumlah belum mengerjakan &nbsp;&middot;&nbsp; sel kosong (merah muda) = tidak ada siswa pada kelas/mapel tersebut</div>';
     (data.grades || []).forEach(function (g) {
       var pg = data.perGrade[g];
       if (!pg) return;
       html += '<div class="rekap-grade-title">Tingkat ' + esc(g) + ' &mdash; ' + esc(String(pg.classes.length)) + ' kelas &middot; ' + esc(String(pg.totalSiswa)) + ' siswa</div>';
-      html += buildPivotTable_(pg, data, 'done', 'Jumlah Sudah Mengerjakan', 'blue');
-      html += buildPivotTable_(pg, data, 'pending', 'Jumlah Belum Mengerjakan', 'red');
+      if (REKAP_TAB === 'nilai') {
+        html += buildNilaiTable_(pg);
+      } else {
+        html += buildPivotTable_(pg, data, 'done', 'Jumlah Sudah Mengerjakan', 'blue');
+        html += buildPivotTable_(pg, data, 'pending', 'Jumlah Belum Mengerjakan', 'red');
+      }
     });
     box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-rtab]'), function (b) {
+      b.addEventListener('click', function () {
+        REKAP_TAB = b.getAttribute('data-rtab');
+        renderRekap(REKAP_LAST);
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+  var REKAP_TAB = 'kirim';
+  var REKAP_LAST = null;
+  function rekapTabsHtml_() {
+    return '<div class="rekap-tabs">' +
+      '<button type="button" data-rtab="kirim" class="' + (REKAP_TAB !== 'nilai' ? 'on' : '') + '">Rekap Kirim</button>' +
+      '<button type="button" data-rtab="nilai" class="' + (REKAP_TAB === 'nilai' ? 'on' : '') + '">Rekap Nilai</button></div>';
+  }
+  function fmtNilai_(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+  function buildNilaiTable_(pg) {
+    var mapels = pg.mapels || [], siswa = pg.siswa || [];
+    if (!mapels.length || !siswa.length) return '<div class="card"><div class="rekap-pivot-title">Tingkat ' + esc(pg.tingkat) + ' <span class="desc">(tidak ada data)</span></div></div>';
+    var cols = mapels.map(function () { return []; });
+    var avgs = [];
+    var html = '<div class="card"><div class="rekap-pivot-title">Nilai Tingkat ' + esc(pg.tingkat) + '</div><div class="rekap-wrap"><table class="rekap"><thead><tr><th>Nama</th><th>Kelas</th>';
+    mapels.forEach(function (m) { html += '<th>' + esc(m) + '</th>'; });
+    html += '<th>Rata-rata</th></tr></thead><tbody>';
+    siswa.forEach(function (s) {
+      var sum = 0, n = 0;
+      html += '<tr><td class="cls">' + esc(s.nama) + '</td><td>' + esc(s.kelas) + '</td>';
+      mapels.forEach(function (m, i) {
+        var v = s.nilai[i];
+        if (v == null) { html += '<td class="empty">-</td>'; return; }
+        html += '<td>' + fmtNilai_(v) + '</td>';
+        sum += v; n++; cols[i].push(v);
+      });
+      if (n) { var a = sum / n; avgs.push(a); html += '<td><b>' + fmtNilai_(a) + '</b></td>'; }
+      else html += '<td class="empty">-</td>';
+      html += '</tr>';
+    });
+    cols.push(avgs);
+    function stat(fn) { return cols.map(function (c) { return c.length ? '<td>' + fmtNilai_(fn(c)) + '</td>' : '<td class="empty">-</td>'; }).join(''); }
+    var avg = function (c) { return c.reduce(function (a, b) { return a + b; }, 0) / c.length; };
+    var sd = function (c) { var m = avg(c); return Math.sqrt(c.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / c.length); };
+    html += '</tbody><tfoot>' +
+      '<tr><td colspan="2">Rata-rata</td>' + stat(avg) + '</tr>' +
+      '<tr><td colspan="2">Maksimum</td>' + stat(function (c) { return Math.max.apply(null, c); }) + '</tr>' +
+      '<tr><td colspan="2">Minimum</td>' + stat(function (c) { return Math.min.apply(null, c); }) + '</tr>' +
+      '<tr><td colspan="2">St. Deviasi</td>' + stat(sd) + '</tr>' +
+      '</tfoot></table></div></div>';
+    return html;
   }
   function buildPivotTable_(pg, data, type, title, colorClass) {
     var mapels = pg.mapels || [];
     if (!mapels.length) return '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(tidak ada mapel)</span></div></div>';
-    var html = '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(font ' + (colorClass === 'blue' ? 'biru' : 'merah') + ')</span></div>';
+    var html = '<div class="card"><div class="rekap-pivot-title">' + esc(title) + '</div>';
     html += '<div class="rekap-wrap"><table class="rekap"><thead><tr><th>Kelas</th>';
     mapels.forEach(function (m) { html += '<th>' + esc(m) + '</th>'; });
-    html += '<th>Total</th></tr></thead><tbody>';
+    html += '</tr></thead><tbody>';
     var totals = {};
     mapels.forEach(function (m) { totals[m] = 0; });
     pg.classes.forEach(function (k) {
@@ -526,15 +578,15 @@
         totals[m] += val;
         var cellClass = colorClass;
         var cellText = String(val);
-        if (siswa === 0 || val === 0) { cellClass = 'empty'; cellText = siswa === 0 ? '-' : '0'; }
+        if (siswa === 0 || done === 0 || val === 0) { cellClass = 'empty'; cellText = '-'; }
         html += '<td class="' + cellClass + '">' + cellText + '</td>';
       });
-      html += '<td><b>' + rowTotal + '</b></td></tr>';
+      html += '</tr>';
     });
     html += '</tbody><tfoot><tr><td>TOTAL</td>';
     var grand = 0;
     mapels.forEach(function (m) { html += '<td>' + totals[m] + '</td>'; grand += totals[m]; });
-    html += '<td>' + grand + '</td></tr></tfoot></table></div></div>';
+    html += '</tr></tfoot></table></div></div>';
     return html;
   }
 

@@ -38,17 +38,18 @@ Karena jawaban berasal dari kertas, **teks soal tidak ditampilkan** dan **tidak 
 
 ### 2.1 Halaman REKAP PSAS (baru)
 
-Tombol **REKAP PSAS** ada di header (kiri blok judul LJO) di kedua frontend. Klik -> route `#/rekap`.
+Tombol **REKAP PSAS** ada di header (kanan blok judul LJO) di kedua frontend. Klik -> route `#/rekap`. Halaman punya dua tab sticky: **Rekap Kirim** dan **Rekap Nilai**.
 
 - Sumber data: sheet `REKAP` (jumlah submit per kelas dan mapel), `DATA-PESERTA` (jumlah siswa per kelas), `JADWAL` (daftar mapel, agar mapel yang belum dikerjakan tetap tampil).
-- Dibagi per **Tingkat** (7, 8, 9). Tiap tingkat punya dua tabel pivot (baris = kelas, kolom = mapel, plus baris dan kolom TOTAL):
+- Dibagi per **Tingkat** (7, 8, 9). Tab **Rekap Kirim**: tiap tingkat punya dua tabel pivot (baris = kelas, kolom = mapel, ada baris TOTAL di bawah, tanpa kolom total di kanan). Nilai 0 ditampilkan strip `-` (merah muda):
   1. **Jumlah Sudah Mengerjakan**: font **biru**.
   2. **Jumlah Belum Mengerjakan** (jumlah siswa kelas dikurangi yang sudah submit): font **merah**.
-- Sel kosong ditandai **merah muda**: `-` bila kelas tidak punya siswa, `0` bila nilainya nol.
+- Sel kosong ditandai **merah muda** dengan strip `-` (kelas tidak punya siswa, atau satu kelas belum kirim sama sekali).
+- Tab **Rekap Nilai**: satu tabel per tingkat. Baris = semua siswa (nama, kelas), kolom = mapel, isi = Score dari REKAP; belum ada nilai tampil `-` merah muda. Kolom paling kanan Rata-rata (per siswa), baris bawah Rata-rata, Maksimum, Minimum, St. Deviasi (populasi) per mapel.
 - Border tabel terlihat (garis 1px), header tabel biru tua, tabel bisa digeser horizontal di HP.
 - Header ringkas: Total Siswa, Total Submit, daftar Tingkat.
 - Backend: action API `getRekapPublik` (fungsi `getRekapPublik()` di `gas/Kode.js`). GAS memakai `google.script.run`, GitHub Pages memakai `api('getRekapPublik')`.
-- Privasi: endpoint ini publik (tanpa login), jadi respons hanya berisi agregat (jumlah per kelas dan mapel). Nama, nomor peserta, score, waktu, jawaban, dan HP tidak dikirim ke klien.
+- Privasi: endpoint ini publik (tanpa login). Respons memuat agregat dan, untuk Rekap Nilai, nama siswa + kelas + nilai per mapel. Nomor peserta, waktu, jawaban, dan HP tidak dikirim ke klien.
 - Kolom mapel sama untuk semua tingkat (diambil dari JADWAL); ini disengaja.
 
 ---
@@ -100,7 +101,7 @@ ljo/
 | Script ID | `1mRZ7R1Lpo3c-H0BbRU1goIhiXuJouxUFxxynkaWg4UUY8WBs86rkegTq` |
 | Deployment ID | `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w` (ID lama `AKfycbzpLS6d...` sudah tidak dipakai) |
 | URL Web App | `https://script.google.com/macros/s/AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w/exec` |
-| Versi aktif | `@10` (LJO V.2.4 - REKAP PSAS) |
+| Versi aktif | `@11` (LJO V.2.5 - REKAP PSAS 2 tab) |
 | Akun Google | `smpnduakarawangbarat@gmail.com` |
 
 ### Kebijakan URL Stabil (penting - sudah ditanam di Google Sites)
@@ -257,7 +258,7 @@ Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IP
 | `rekapSheet_`, `getSubmittedMapels_` | REKAP |
 | `getDetailLengkap(nopes)` | Detail + status mapel |
 | `mulaiUjian`, `saveProgress`, `submitUjian` | Inti ujian |
-| `getRekapPublik()`, `fmtRekapCell_` | Data halaman REKAP PSAS (done, classTotals, grades, perGrade; tanpa data siswa) |
+| `getRekapPublik()`, `fmtRekapCell_` | Data halaman REKAP PSAS (done, classTotals, grades, perGrade termasuk siswa+nilai) |
 | `debugJadwal`, `debugInfo`, `test*` | Diagnosa di editor |
 
 ---

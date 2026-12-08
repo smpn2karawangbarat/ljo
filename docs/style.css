@@ -155,9 +155,11 @@ table.rekap tfoot td { font-weight: 700; background: #eef1f5; border: 1px solid 
 table.rekap td.blue { color: #1a5fb4; font-weight: 600; }
 table.rekap td.red { color: #d93025; font-weight: 600; }
 table.rekap td.empty { background: #ffd6e0; color: #b42318; }
-.rekap-legend { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
-.rekap-legend b.blue { color: #1a5fb4; }
-.rekap-legend b.red { color: #d93025; }
+/* Tab Rekap (sticky di bawah header) */
+.rekap-tabs { position: sticky; top: 60px; z-index: 30; display: flex; gap: 8px; background: #f4f6f8; padding: 8px 0; margin-bottom: 10px; }
+.rekap-tabs button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid #cbd2d9; background: #fff; color: #323f4b; font-size: 14px; font-weight: 700; cursor: pointer; }
+.rekap-tabs button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+table.rekap tbody td.cls { white-space: nowrap; }
 #toTop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; border: none; font-size: 20px; cursor: pointer; display: none; box-shadow: 0 4px 12px rgba(11,94,215,.35); z-index: 40; }
 #toTop.show { display: block; }
 @media (min-width: 760px) { #toTop { display: none !important; } }

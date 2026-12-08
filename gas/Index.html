@@ -166,9 +166,10 @@
     table.rekap td.blue { color: #1a5fb4; font-weight: 600; }
     table.rekap td.red { color: #d93025; font-weight: 600; }
     table.rekap td.empty { background: #ffd6e0; color: #b42318; }
-    .rekap-legend { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
-    .rekap-legend b.blue { color: #1a5fb4; }
-    .rekap-legend b.red { color: #d93025; }
+    .rekap-tabs { position: sticky; top: 60px; z-index: 30; display: flex; gap: 8px; background: #f4f6f8; padding: 8px 0; margin-bottom: 10px; }
+    .rekap-tabs button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid #cbd2d9; background: #fff; color: #323f4b; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .rekap-tabs button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+    table.rekap tbody td.cls { white-space: nowrap; }
     .rekap-empty-cell { color: #d93025; font-size: 12px; padding: 16px; }
     #toTop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; border: none; font-size: 20px; cursor: pointer; display: none; box-shadow: 0 4px 12px rgba(11,94,215,.35); z-index: 40; }
     #toTop.show { display: block; }
@@ -177,11 +178,11 @@
 </head>
 <body>
 <header>
-  <button id="btnRekap" class="header-btn" type="button" title="Lihat Rekap PSAS">REKAP PSAS</button>
   <div class="header-text">
     <h1 id="hTitle">LJO</h1>
     <div class="sub"><b id="hSub">Lembar Jawaban Online</b> &middot; <span id="hSekolah">SMPN 2 Karawang Barat</span></div>
   </div>
+  <button id="btnRekap" class="header-btn" type="button" title="Lihat Rekap PSAS">REKAP PSAS</button>
 </header>
 <main>
   <div id="view-home"></div>
@@ -690,7 +691,8 @@
   function renderRekap(data) {
     var box = $('view-rekap');
     if (!data || !data.perGrade) { box.innerHTML = '<div class="card">Belum ada data rekap.</div>'; return; }
-    var html = '';
+    REKAP_LAST = data;
+    var html = rekapTabsHtml_();
     html += '<div class="rekap-head">';
     html += '  <h2>REKAP PSAS</h2>';
     html += '  <div class="rekap-stats">';
@@ -699,20 +701,69 @@
     html += '    <div class="rekap-stat">Tingkat<b>' + esc((data.grades || []).join(', ')) + '</b></div>';
     html += '  </div>';
     html += '</div>';
-    html += '<div class="rekap-legend"><b class="blue">Biru</b> = jumlah yang sudah mengerjakan &nbsp;&middot;&nbsp; <b class="red">Merah</b> = jumlah belum mengerjakan &nbsp;&middot;&nbsp; sel kosong (merah muda) = tidak ada siswa pada kelas/mapel tersebut</div>';
 
     // Per-grade pivot
     (data.grades || []).forEach(function (g) {
       var pg = data.perGrade[g];
       if (!pg) return;
       html += '<div class="rekap-grade-title">Tingkat ' + esc(g) + ' &mdash; ' + esc(String(pg.classes.length)) + ' kelas &middot; ' + esc(String(pg.totalSiswa)) + ' siswa</div>';
-      // Pivot: jumlah sudah mengerjakan (biru)
-      html += buildPivotTable_(pg, data, 'done', 'Jumlah Sudah Mengerjakan', 'blue');
-      // Pivot: jumlah belum mengerjakan (merah)
-      html += buildPivotTable_(pg, data, 'pending', 'Jumlah Belum Mengerjakan', 'red');
+      if (REKAP_TAB === 'nilai') {
+        html += buildNilaiTable_(pg);
+      } else {
+        html += buildPivotTable_(pg, data, 'done', 'Jumlah Sudah Mengerjakan', 'blue');
+        html += buildPivotTable_(pg, data, 'pending', 'Jumlah Belum Mengerjakan', 'red');
+      }
     });
 
     box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-rtab]'), function (b) {
+      b.addEventListener('click', function () {
+        REKAP_TAB = b.getAttribute('data-rtab');
+        renderRekap(REKAP_LAST);
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+  var REKAP_TAB = 'kirim';
+  var REKAP_LAST = null;
+  function rekapTabsHtml_() {
+    return '<div class="rekap-tabs">' +
+      '<button type="button" data-rtab="kirim" class="' + (REKAP_TAB !== 'nilai' ? 'on' : '') + '">Rekap Kirim</button>' +
+      '<button type="button" data-rtab="nilai" class="' + (REKAP_TAB === 'nilai' ? 'on' : '') + '">Rekap Nilai</button></div>';
+  }
+  function fmtNilai_(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+  function buildNilaiTable_(pg) {
+    var mapels = pg.mapels || [], siswa = pg.siswa || [];
+    if (!mapels.length || !siswa.length) return '<div class="card"><div class="rekap-pivot-title">Tingkat ' + esc(pg.tingkat) + ' <span class="desc">(tidak ada data)</span></div></div>';
+    var cols = mapels.map(function () { return []; });
+    var avgs = [];
+    var html = '<div class="card"><div class="rekap-pivot-title">Nilai Tingkat ' + esc(pg.tingkat) + '</div><div class="rekap-wrap"><table class="rekap"><thead><tr><th>Nama</th><th>Kelas</th>';
+    mapels.forEach(function (m) { html += '<th>' + esc(m) + '</th>'; });
+    html += '<th>Rata-rata</th></tr></thead><tbody>';
+    siswa.forEach(function (s) {
+      var sum = 0, n = 0;
+      html += '<tr><td class="cls">' + esc(s.nama) + '</td><td>' + esc(s.kelas) + '</td>';
+      mapels.forEach(function (m, i) {
+        var v = s.nilai[i];
+        if (v == null) { html += '<td class="empty">-</td>'; return; }
+        html += '<td>' + fmtNilai_(v) + '</td>';
+        sum += v; n++; cols[i].push(v);
+      });
+      if (n) { var a = sum / n; avgs.push(a); html += '<td><b>' + fmtNilai_(a) + '</b></td>'; }
+      else html += '<td class="empty">-</td>';
+      html += '</tr>';
+    });
+    cols.push(avgs);
+    function stat(fn) { return cols.map(function (c) { return c.length ? '<td>' + fmtNilai_(fn(c)) + '</td>' : '<td class="empty">-</td>'; }).join(''); }
+    var avg = function (c) { return c.reduce(function (a, b) { return a + b; }, 0) / c.length; };
+    var sd = function (c) { var m = avg(c); return Math.sqrt(c.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / c.length); };
+    html += '</tbody><tfoot>' +
+      '<tr><td colspan="2">Rata-rata</td>' + stat(avg) + '</tr>' +
+      '<tr><td colspan="2">Maksimum</td>' + stat(function (c) { return Math.max.apply(null, c); }) + '</tr>' +
+      '<tr><td colspan="2">Minimum</td>' + stat(function (c) { return Math.min.apply(null, c); }) + '</tr>' +
+      '<tr><td colspan="2">St. Deviasi</td>' + stat(sd) + '</tr>' +
+      '</tfoot></table></div></div>';
+    return html;
   }
 
   /** Build pivot table per grade. type='done' -> blue, 'pending' -> red. */
@@ -721,10 +772,10 @@
     if (!mapels.length) {
       return '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(tidak ada mapel)</span></div></div>';
     }
-    var html = '<div class="card"><div class="rekap-pivot-title">' + esc(title) + ' <span class="desc">(font ' + (colorClass === 'blue' ? 'biru' : 'merah') + ')</span></div>';
+    var html = '<div class="card"><div class="rekap-pivot-title">' + esc(title) + '</div>';
     html += '<div class="rekap-wrap"><table class="rekap"><thead><tr><th>Kelas</th>';
     mapels.forEach(function (m) { html += '<th>' + esc(m) + '</th>'; });
-    html += '<th>Total</th></tr></thead><tbody>';
+    html += '</tr></thead><tbody>';
     var totals = {};
     mapels.forEach(function (m) { totals[m] = 0; });
     pg.classes.forEach(function (k) {
@@ -745,18 +796,18 @@
         // empty cell (pink) jika siswa=0 (kelas tak punya siswa di mapel ini) atau val=0 pada mode done
         var cellClass = colorClass;
         var cellText = String(val);
-        if (siswa === 0 || val === 0) {
+        if (siswa === 0 || done === 0 || val === 0) {
           cellClass = 'empty';
-          cellText = siswa === 0 ? '-' : '0';
+          cellText = '-';
         }
         html += '<td class="' + cellClass + '">' + cellText + '</td>';
       });
-      html += '<td><b>' + rowTotal + '</b></td></tr>';
+      html += '</tr>';
     });
     html += '</tbody><tfoot><tr><td>TOTAL</td>';
     var grand = 0;
     mapels.forEach(function (m) { html += '<td>' + totals[m] + '</td>'; grand += totals[m]; });
-    html += '<td>' + grand + '</td></tr></tfoot></table></div>';
+    html += '</tr></tfoot></table></div>';
     html += '</div>';
     return html;
   }

@@ -598,18 +598,47 @@ function getRekapPublik() {
     done[key] = (done[key] || 0) + 1;
   });
 
-  // Per-grade: kelas + mapel yang muncul di tingkat tersebut
+  // Nilai: "nopes|mapel" -> score numerik (baris REKAP terakhir yang punya score menang). Nopes hanya dipakai di server.
+  var scoreMap = {};
+  rows.forEach(function (r) {
+    var np = String(r.nopes == null ? '' : r.nopes).replace(/\D/g, '');
+    if (!np || !r.mapel) return;
+    var sc = r.score;
+    if (typeof sc === 'string') sc = sc.replace(',', '.');
+    if (sc === '' || sc == null || isNaN(Number(sc))) return;
+    scoreMap[np + '|' + String(r.mapel).toLowerCase()] = Number(sc);
+  });
+  var studentsByGrade = {};
+  ctx.t.rows.forEach(function (r) {
+    var k = norm_(r[ctx.idx.kls]);
+    var nm = norm_(r[ctx.idx.nama]);
+    if (!k || !nm) return;
+    var np = String(r[ctx.idx.nopes] == null ? '' : r[ctx.idx.nopes]).replace(/\D/g, '');
+    var nilai = mapels.map(function (m) {
+      var s = scoreMap[np + '|' + String(m).toLowerCase()];
+      return s == null ? null : s;
+    });
+    var t = tingkatOf_(k);
+    if (!studentsByGrade[t]) studentsByGrade[t] = [];
+    studentsByGrade[t].push({ nama: nm, kelas: k, nilai: nilai });
+  });
+
+  // Per-grade: kelas + mapel + siswa (nilai searah dengan urutan mapels)
   var perGrade = {};
   grades.forEach(function (t) {
     var gClasses = Object.keys(gradeClasses[t]).sort(naturalSort_);
     var gMapels = mapels.slice();
     var gTotalSiswa = 0;
     gClasses.forEach(function (k) { gTotalSiswa += (classTotals[k] || 0); });
+    var gSiswa = (studentsByGrade[t] || []).sort(function (a, b) {
+      return naturalSort_(a.kelas, b.kelas) || String(a.nama).localeCompare(String(b.nama), 'id');
+    });
     perGrade[t] = {
       tingkat: t,
       classes: gClasses,
       mapels: gMapels,
-      totalSiswa: gTotalSiswa
+      totalSiswa: gTotalSiswa,
+      siswa: gSiswa
     };
   });
 
