@@ -76,14 +76,19 @@
     if (!box.dataset.built) {
       box.innerHTML =
         '<div class="card" id="infoCard"></div>' +
-        '<div class="card">' +
+        '<div class="maintenance-card hidden" id="maintCard">' +
+        '  <div class="m-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>' +
+        '  <div class="m-title">Aplikasi Sedang Dalam Perbaikan</div>' +
+        '  <div class="m-msg">Aplikasi LJO ini sedang dalam perbaikan/ silahkan buka lagi nanti atau buka link arternatif lain</div>' +
+        '</div>' +
+        '<div class="card" id="filterCard">' +
         '  <div class="row">' +
         '    <div><label for="tingkat">Filter Tingkat</label><select id="tingkat"><option value="">-- memuat --</option></select></div>' +
         '    <div><label for="kelas">Filter Kelas</label><select id="kelas"><option value="">-- pilih tingkat dulu --</option></select></div>' +
         '  </div>' +
         '  <div class="hint" id="hint1">Pilih tingkat lalu kelas untuk menampilkan daftar siswa.</div>' +
         '</div>' +
-        '<div class="card">' +
+        '<div class="card" id="searchCard">' +
         '  <label for="q">Cari Nama Siswa</label>' +
         '  <div class="search-wrap"><input type="text" id="q" placeholder="Ketik minimal 2 huruf..." autocomplete="off" autocapitalize="words" spellcheck="false"><ul class="ac hidden" id="acList"></ul></div>' +
         '  <div class="hint">Kosongkan filter untuk mencari di semua kelas.</div>' +
@@ -91,8 +96,12 @@
         '<div class="card hidden" id="step2"><h2>Pilih Nama</h2><ul class="list" id="listSiswa"></ul><div class="error hidden" id="errSiswa"></div></div>';
       bindHome();
       box.dataset.built = '1';
-      loadTingkat();
-      loadKelas('');
+      if (INFO && INFO.aplikasiAktif === false) {
+        // Mode perbaikan: tidak perlu memuat data peserta
+      } else {
+        loadTingkat();
+        loadKelas('');
+      }
     }
     renderInfoCard();
   }
@@ -100,10 +109,31 @@
   function renderInfoCard() {
     var el = $('infoCard');
     if (!el || !INFO) return;
-    var lis = (INFO.petunjuk || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    var aktif = INFO.aplikasiAktif !== false;
+    // Card INFO/branding tetap tampil. Petunjuk hanya saat aktif.
+    var petunjukHtml = '';
+    if (aktif) {
+      var lis = (INFO.petunjuk || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+      petunjukHtml = '<div class="petunjuk"><ol>' + lis + '</ol></div>';
+    }
     el.innerHTML = '<h2>' + esc(INFO.title) + ' - ' + esc(INFO.subtitle) + '</h2>' +
       '<div class="hint" style="margin-top:0">' + esc(INFO.sekolah) + ' &middot; ' + esc(INFO.kegiatan) + '</div>' +
-      '<div class="petunjuk"><ol>' + lis + '</ol></div>';
+      petunjukHtml;
+    // Mode perbaikan: sembunyikan filter/pencarian/daftar siswa, tampilkan card perbaikan.
+    var filterCard = $('filterCard');
+    var searchCard = $('searchCard');
+    var step2 = $('step2');
+    var maint = $('maintCard');
+    if (aktif) {
+      if (filterCard) filterCard.classList.remove('hidden');
+      if (searchCard) searchCard.classList.remove('hidden');
+      if (maint) maint.classList.add('hidden');
+    } else {
+      if (filterCard) filterCard.classList.add('hidden');
+      if (searchCard) searchCard.classList.add('hidden');
+      if (step2) step2.classList.add('hidden');
+      if (maint) maint.classList.remove('hidden');
+    }
   }
 
   function loadTingkat() {
@@ -279,6 +309,8 @@
           if (res.hariTanggal) b += '<p class="hint">Jadwal: ' + esc(res.hariTanggal) + (res.waktu ? ', ' + esc(res.waktu) : '') + '</p>';
           else if (res.windowStart) b += '<p class="hint">Jadwal: ' + esc(new Date(res.windowStart).toLocaleString('id-ID')) + ' s/d ' + esc(new Date(res.windowEnd).toLocaleString('id-ID')) + '</p>';
           modal({ title: 'Mapel di Luar Jadwal', bodyHtml: b, icon: '!', iconType: 'warn' });
+        } else if (res.error === 'maintenance') {
+          modal({ title: 'Aplikasi Sedang Dalam Perbaikan', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn' });
         } else {
           modal({ title: 'Gagal', bodyHtml: '<p>' + esc(res.message || 'Terjadi kesalahan.') + '</p>', icon: 'x', iconType: 'err' });
         }
@@ -306,6 +338,7 @@
     if (res.error) {
       if (res.error === 'submitted') modal({ title: 'Tidak Dapat Dikerjakan', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn', onOk: function () { location.hash = '#/siswa/' + encodeURIComponent(currentNopes_()); } });
       else if (res.error === 'window') modal({ title: 'Mapel di Luar Jadwal', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn', onOk: function () { history.back(); } });
+      else if (res.error === 'maintenance') modal({ title: 'Aplikasi Sedang Dalam Perbaikan', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn', onOk: function () { location.hash = '#/'; } });
       else modal({ title: 'Gagal', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: 'x', iconType: 'err', onOk: function () { history.back(); } });
       return;
     }

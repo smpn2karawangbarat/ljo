@@ -126,6 +126,10 @@ table.jadwal td .sub { font-size: 11px; color: var(--muted); display: block; mar
 .hidden { display: none !important; }
 .back { background: none; border: none; color: var(--blue); cursor: pointer; padding: 6px 0; font-size: 14px; min-height: 32px; }
 .notice { background: #fef3e2; color: var(--warn); border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 12px; }
+.maintenance-card { background: #fff8ec; border: 1px solid #f3c98b; border-left: 5px solid var(--warn); border-radius: var(--radius, 12px); padding: 22px 18px; margin-bottom: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+.maintenance-card .m-icon { display: inline-block; color: var(--warn); margin-bottom: 8px; line-height: 0; }
+.maintenance-card .m-title { font-size: 16px; font-weight: 700; color: var(--warn); margin-bottom: 8px; }
+.maintenance-card .m-msg { font-size: 14px; color: #4a5568; line-height: 1.5; }
 .notice.ok { background: #e7f5ee; color: var(--ok); }
 .sticky-actions { position: sticky; bottom: 0; background: linear-gradient(to top, #f4f6f8 70%, rgba(244,246,248,0)); padding: 12px 0 4px; z-index: 10; }
 #toTop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; border: none; font-size: 20px; cursor: pointer; display: none; box-shadow: 0 4px 12px rgba(11,94,215,.35); z-index: 40; }
