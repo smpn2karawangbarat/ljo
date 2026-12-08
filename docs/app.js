@@ -226,7 +226,8 @@
     var jadwalRows = res.mapel.map(function (m) {
       var badge, btn;
       if (m.submitted) {
-        badge = '<span class="badge badge-muted">Selesai</span>';
+        var scoreText = (typeof m.score === 'number' && m.score !== null) ? 'Selesai &middot; Nilai: <b>' + m.score + '</b>' : 'Selesai';
+        badge = '<span class="badge badge-muted">' + scoreText + '</span>';
         btn = '<button class="btn btn-disabled" disabled>Kerjakan</button>';
       } else if (m.inProgress) {
         badge = '<span class="badge badge-warn">Sedang dikerjakan</span>';

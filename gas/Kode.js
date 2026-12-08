@@ -468,8 +468,42 @@ function getSubmittedMapels_(nopes) {
   return out;
 }
 
+function getRekapData_(nopes) {
+  var out = {};
+  var cache = null;
+  var cacheKey = 'LJO_REKAP_' + nopes;
+  try {
+    cache = CacheService.getScriptCache();
+    var hit = cache.get(cacheKey);
+    if (hit) return JSON.parse(hit);
+  } catch (e) { cache = null; }
+  try {
+    var sh = rekapSheet_();
+    var v = sh.getDataRange().getValues();
+    // Headers: 'Timestamp', 'Email Address', 'Score', 'Nama Lengkap', 'Nomor Peserta', 'Kelas', 'Email_Belajar', 'Mata Pelajaran', 'Mulai', 'Jawaban', 'HP yg digunakan', 'Selesai'
+    var idxMapel = 7;
+    var idxScore = 2;
+    var idxNopes = 4;
+    for (var i = 1; i < v.length; i++) {
+      if (norm_(v[i][idxNopes]) === nopes) {
+        var mp = norm_(v[i][idxMapel]);
+        var sc = v[i][idxScore];
+        out[mp] = { submitted: true, score: (sc === '' || sc == null || isNaN(Number(sc))) ? null : Number(sc) };
+      }
+    }
+  } catch (e) {}
+  try {
+    if (cache) cache.put(cacheKey, JSON.stringify(out), 60);
+  } catch (e) {}
+  return out;
+}
+
 function clearSubmittedCache_(nopes) {
-  try { CacheService.getScriptCache().remove('LJO_SUBMITTED_' + nopes); } catch (e) {}
+  try { 
+    var cache = CacheService.getScriptCache();
+    cache.remove('LJO_SUBMITTED_' + nopes);
+    cache.remove('LJO_REKAP_' + nopes);
+  } catch (e) {}
 }
 
 // ========== Progress (resume) ==========
@@ -506,12 +540,13 @@ function getDetailLengkap(nopes) {
   var info = getInfo();
   var tolMin = info.toleranceMinutes || CONFIG.TOLERANCE_MINUTES;
   var jadwal = getJadwal();
-  var submitted = getSubmittedMapels_(nopes);
+  var rekapData = getRekapData_(nopes);
   var prog = getProgress_(nopes);
   var now = Date.now();
   var tol = tolMin * 60000;
   var mapel = jadwal.map(function (j) {
-    var sub = submitted[j.mapel] === true;
+    var rekap = rekapData[j.mapel] || {};
+    var sub = rekap.submitted === true;
     var p = prog[j.mapel];
     var inProg = !!(p && p.mulai);
     var within = !!(j.windowStart && j.windowEnd) && now >= j.windowStart && now <= (j.windowEnd + tol);
@@ -523,7 +558,8 @@ function getDetailLengkap(nopes) {
       index: j.index, no: j.no, hariTanggal: j.hariTanggal, waktu: j.waktu, jamKe: j.jamKe,
       mapel: j.mapel, jumlahSoal: j.jumlahSoal, perHalaman: j.perHalaman,
       windowStart: j.windowStart, windowEnd: j.windowEnd,
-      withinWindow: within, submitted: sub, inProgress: inProg, canStart: canStart, reason: reason
+      withinWindow: within, submitted: sub, inProgress: inProg, canStart: canStart, reason: reason,
+      score: sub ? rekap.score : null
     };
   });
   return {
