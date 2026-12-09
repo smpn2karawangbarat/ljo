@@ -12,7 +12,8 @@
     searchResults: [],
     searchPage: 1,
     searchLimit: 5,
-    isSearching: false
+    isSearching: false,
+    allKelasList: []
   };
 
   function $(id) { return document.getElementById(id); }
@@ -168,22 +169,43 @@
     var tingkatSel = $('tingkat');
     var kelasSel = $('kelas');
     if (!tingkatSel || !kelasSel) return;
+    
+    state.allKelasList = kelasList;
+    
     var tingkatSet = {};
     kelasList.forEach(function (k) {
       var t = k.match(/^(\d+)/);
       if (t) tingkatSet[t[1]] = true;
     });
     var tingkatArr = Object.keys(tingkatSet).sort(function (a, b) { return a - b; });
+    
     tingkatSel.innerHTML = '<option value="">-- Semua Tingkat --</option>';
     tingkatArr.forEach(function (t) {
       var o = document.createElement('option'); o.value = t; o.textContent = 'Tingkat ' + t; tingkatSel.appendChild(o);
     });
-    kelasSel.innerHTML = '<option value="">-- Semua Kelas --</option>';
-    kelasList.forEach(function (k) {
-      var o = document.createElement('option'); o.value = k; o.textContent = k; kelasSel.appendChild(o);
-    });
+    
+    populateKelasDropdown('');
+    
     var h = $('hint1');
     if (h) h.textContent = 'Pilih tingkat/kelas (opsional), ketik nama, lalu klik Cari.';
+  }
+
+  function populateKelasDropdown(selectedTingkat) {
+    var kelasSel = $('kelas');
+    if (!kelasSel) return;
+    
+    kelasSel.innerHTML = '<option value="">-- Semua Kelas --</option>';
+    
+    var filteredList = state.allKelasList;
+    if (selectedTingkat) {
+      filteredList = state.allKelasList.filter(function(k) {
+        return k.indexOf(selectedTingkat + '.') === 0;
+      });
+    }
+    
+    filteredList.forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = k; kelasSel.appendChild(o);
+    });
   }
 
   function fallbackLoadFilters() {
@@ -204,8 +226,15 @@
     $('q').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); doSearch(); }
     });
-    $('tingkat').addEventListener('change', function () { state.tingkat = this.value; });
-    $('kelas').addEventListener('change', function () { state.kelas = this.value; });
+    $('tingkat').addEventListener('change', function () { 
+      state.tingkat = this.value; 
+      state.kelas = '';
+      $('kelas').value = '';
+      populateKelasDropdown(state.tingkat);
+    });
+    $('kelas').addEventListener('change', function () { 
+      state.kelas = this.value; 
+    });
   }
 
   function doSearch(retryCount) {

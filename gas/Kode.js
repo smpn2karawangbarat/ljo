@@ -187,19 +187,31 @@ function doPost(e) {
 
 // ========== INFO ==========
 function getKelasInfo() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('LJO_KELAS_INFO');
+  if (cached) {
+    return JSON.parse(cached);
+  }
   try {
     var sh = ss_().getSheetByName(CONFIG.SHEET.INFO);
     if (!sh) return { kelasList: [] };
     var val = sh.getRange(7, 2).getValue(); // Sel B7
     if (!val) return { kelasList: [] };
     var list = String(val).split('|').map(function(s) { return s.trim(); }).filter(function(s) { return s !== ''; });
-    return { kelasList: list };
+    var result = { kelasList: list };
+    cache.put('LJO_KELAS_INFO', JSON.stringify(result), 1800); // 30 menit
+    return result;
   } catch (e) {
     return { kelasList: [], error: e.message };
   }
 }
 
 function getInfo() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('LJO_INFO');
+  if (cached) {
+    return JSON.parse(cached);
+  }
   var d = CONFIG.DEFAULTS;
   var out = {
     title: d.title, subtitle: d.subtitle, sekolah: d.sekolah, kegiatan: d.kegiatan,
@@ -211,7 +223,10 @@ function getInfo() {
   };
   try {
     var sh = ss_().getSheetByName(CONFIG.SHEET.INFO);
-    if (!sh) return out;
+    if (!sh) {
+      cache.put('LJO_INFO', JSON.stringify(out), 1800);
+      return out;
+    }
     var last = Math.max(sh.getLastRow(), 6);
     var r = sh.getRange(1, 1, last, 3).getValues();
     out.title = norm_(r[0][0]) || d.title;
@@ -230,9 +245,6 @@ function getInfo() {
       out.toleranceLabel = c5 || 'Menit';
       out.toleranceDisplay = b5 + ' ' + (c5 || 'Menit');
     }
-    // Baris 6 (index 5): "Aplikasi Aktif:" | "Ya"/"Tidak".
-    // Kompatibilitas: jika A6 BUKAN label "Aplikasi Aktif", baris 6 tetap dibaca sebagai
-    // petunjuk tambahan dan aplikasi dianggap AKTIF (default aman agar tidak terkunci tanpa sengaja).
     var r6 = r[5] || [];
     var a6 = norm_(r6[0]);
     var b6raw = norm_(r6[1]);
@@ -240,7 +252,7 @@ function getInfo() {
     if (a6 && a6.toLowerCase().indexOf('aplikasi aktif') >= 0) {
       var b6low = b6raw.toLowerCase();
       out.aplikasiAktif = !(b6low === 'tidak' || b6low === 'false' || b6low === '0' || b6low === 'no' || b6low === 'nonaktif' || b6low === 'mati');
-      petunjukStart = 6; // petunjuk tambahan mulai baris 7
+      petunjukStart = 6;
     }
     var extra = [];
     for (var i = petunjukStart; i < r.length; i++) {
@@ -250,6 +262,7 @@ function getInfo() {
     }
     if (extra.length) out.petunjuk = extra;
   } catch (e) { /* fallback */ }
+  cache.put('LJO_INFO', JSON.stringify(out), 1800); // 30 menit
   return out;
 }
 

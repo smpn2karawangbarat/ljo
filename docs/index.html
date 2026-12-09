@@ -34,8 +34,9 @@
 // API Configuration
 var API_URL = 'https://script.google.com/macros/s/AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w/exec';
 
-// API helper function
-function api(action, args) {
+// API helper function with auto-retry and jitter
+function api(action, args, retryCount) {
+  retryCount = retryCount || 0;
   return fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain' },
@@ -47,6 +48,14 @@ function api(action, args) {
       throw new Error(result.message || 'Terjadi kesalahan');
     }
     return result.data;
+  })
+  .catch(function(err) {
+    if (retryCount < 3) {
+      var jitter = Math.floor(Math.random() * 1500) + 500; // 500 - 2000 ms
+      return new Promise(function(resolve) { setTimeout(resolve, jitter); })
+        .then(function() { return api(action, args, retryCount + 1); });
+    }
+    throw err;
   });
 }
 </script>
