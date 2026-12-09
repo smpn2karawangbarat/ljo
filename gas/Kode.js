@@ -156,6 +156,7 @@ function doGet(e) {
 
 var API_ACTIONS_ = {
   getInfo: function (a) { return getInfo(); },
+  getKelasInfo: function (a) { return getKelasInfo(); },
   getTingkat: function (a) { return getTingkat(); },
   getKelas: function (a) { return getKelas(a[0]); },
   getSiswa: function (a) { return getSiswa(a[0], a[1]); },
@@ -185,6 +186,19 @@ function doPost(e) {
 }
 
 // ========== INFO ==========
+function getKelasInfo() {
+  try {
+    var sh = ss_().getSheetByName(CONFIG.SHEET.INFO);
+    if (!sh) return { kelasList: [] };
+    var val = sh.getRange(7, 2).getValue(); // Sel B7
+    if (!val) return { kelasList: [] };
+    var list = String(val).split('|').map(function(s) { return s.trim(); }).filter(function(s) { return s !== ''; });
+    return { kelasList: list };
+  } catch (e) {
+    return { kelasList: [], error: e.message };
+  }
+}
+
 function getInfo() {
   var d = CONFIG.DEFAULTS;
   var out = {

@@ -215,7 +215,10 @@
     answers: [],
     hp: '',
     page: 0,
-    acTimer: null, acItems: [], acIndex: -1
+    searchResults: [],
+    searchPage: 1,
+    searchLimit: 5,
+    isSearching: false
   };
 
   function $(id) { return document.getElementById(id); }
@@ -291,23 +294,25 @@
         '<div class="card" id="filterCard">' +
         '  <div class="row">' +
         '    <div><label for="tingkat">Filter Tingkat</label><select id="tingkat"><option value="">-- memuat --</option></select></div>' +
-        '    <div><label for="kelas">Filter Kelas</label><select id="kelas"><option value="">-- pilih tingkat dulu --</option></select></div>' +
+        '    <div><label for="kelas">Filter Kelas</label><select id="kelas"><option value="">-- memuat --</option></select></div>' +
         '  </div>' +
-        '  <div class="hint" id="hint1">Pilih tingkat lalu kelas untuk menampilkan daftar siswa.</div>' +
+        '  <div class="hint" id="hint1">Memuat data filter...</div>' +
         '</div>' +
         '<div class="card" id="searchCard">' +
         '  <label for="q">Cari Nama Siswa</label>' +
-        '  <div class="search-wrap"><input type="text" id="q" placeholder="Ketik minimal 2 huruf..." autocomplete="off" autocapitalize="words" spellcheck="false"><ul class="ac hidden" id="acList"></ul></div>' +
+        '  <div class="row" style="margin-bottom: 8px;">' +
+        '    <input type="text" id="q" placeholder="Ketik minimal 2 huruf..." autocomplete="off" autocapitalize="words" spellcheck="false">' +
+        '    <button class="btn btn-primary" id="btnCari" type="button">Cari</button>' +
+        '  </div>' +
         '  <div class="hint">Kosongkan filter untuk mencari di semua kelas.</div>' +
         '</div>' +
-        '<div class="card hidden" id="step2"><h2>Pilih Nama</h2><ul class="list" id="listSiswa"></ul><div class="error hidden" id="errSiswa"></div></div>';
+        '<div class="card hidden" id="step2"><h2>Hasil Pencarian</h2><ul class="list" id="listSiswa"></ul><div class="error hidden" id="errSiswa"></div><div class="pages" id="searchPages"></div></div>';
       bindHome();
       box.dataset.built = '1';
       if (INFO && INFO.aplikasiAktif === false) {
         // Mode maintenance: tidak perlu memuat data peserta
       } else {
-        loadTingkat();
-        loadKelas('');
+        loadFilterData();
       }
     }
     renderInfoCard();
@@ -344,97 +349,142 @@
     }
   }
 
-  function loadTingkat() {
+  function loadFilterData() {
+    var cached = localStorage.getItem('ljo_kelas_info');
+    var now = Date.now();
+    if (cached) {
+      try {
+        var data = JSON.parse(cached);
+        if (now - data.timestamp < 24 * 60 * 60 * 1000) {
+          populateFilters(data.kelasList);
+          return;
+        }
+      } catch (e) {}
+    }
+    google.script.run.withSuccessHandler(function (res) {
+      if (res.kelasList && res.kelasList.length > 0) {
+        localStorage.setItem('ljo_kelas_info', JSON.stringify({ timestamp: now, kelasList: res.kelasList }));
+        populateFilters(res.kelasList);
+      } else {
+        fallbackLoadFilters();
+      }
+    }).withFailureHandler(function () { fallbackLoadFilters(); }).getKelasInfo();
+  }
+
+  function populateFilters(kelasList) {
+    var tingkatSel = $('tingkat');
+    var kelasSel = $('kelas');
+    if (!tingkatSel || !kelasSel) return;
+    var tingkatSet = {};
+    kelasList.forEach(function (k) {
+      var t = k.match(/^(\d+)/);
+      if (t) tingkatSet[t[1]] = true;
+    });
+    var tingkatArr = Object.keys(tingkatSet).sort(function (a, b) { return a - b; });
+    tingkatSel.innerHTML = '<option value="">-- Semua Tingkat --</option>';
+    tingkatArr.forEach(function (t) {
+      var o = document.createElement('option'); o.value = t; o.textContent = 'Tingkat ' + t; tingkatSel.appendChild(o);
+    });
+    kelasSel.innerHTML = '<option value="">-- Semua Kelas --</option>';
+    kelasList.forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = k; kelasSel.appendChild(o);
+    });
+    var h = $('hint1');
+    if (h) h.textContent = 'Pilih tingkat/kelas (opsional), ketik nama, lalu klik Cari.';
+  }
+
+  function fallbackLoadFilters() {
     google.script.run.withSuccessHandler(function (arr) {
       var sel = $('tingkat'); if (!sel) return;
       sel.innerHTML = '<option value="">-- Semua Tingkat --</option>';
       arr.forEach(function (t) { var o = document.createElement('option'); o.value = t; o.textContent = 'Tingkat ' + t; sel.appendChild(o); });
+      var h = $('hint1'); if (h) h.textContent = 'Pilih tingkat/kelas (opsional), ketik nama, lalu klik Cari.';
     }).withFailureHandler(function (err) {
-      var h = $('hint1'); if (h) h.innerHTML = '<span class="error">Gagal memuat tingkat: ' + esc(err.message) + '</span>';
+      var h = $('hint1'); if (h) h.innerHTML = '<span class="error">Gagal memuat filter.</span>';
     }).getTingkat();
-  }
-
-  function loadKelas(tingkat) {
-    var sel = $('kelas'); if (!sel) return;
-    sel.innerHTML = '<option value="">-- memuat --</option>';
-    google.script.run.withSuccessHandler(function (arr) {
-      sel.innerHTML = '<option value="">-- Semua Kelas --</option>';
-      arr.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
-    }).withFailureHandler(function (err) {
-      sel.innerHTML = '<option value="">-- gagal --</option>';
-      var h = $('hint1'); if (h) h.innerHTML = '<span class="error">Gagal memuat kelas: ' + esc(err.message) + '</span>';
-    }).getKelas(tingkat || '');
+    var kelasSel = $('kelas');
+    if (kelasSel) kelasSel.innerHTML = '<option value="">-- Semua Kelas --</option>';
   }
 
   function bindHome() {
-    $('tingkat').addEventListener('change', function () {
-      state.tingkat = this.value; state.kelas = ''; hide('step2'); loadKelas(state.tingkat);
-    });
-    $('kelas').addEventListener('change', function () {
-      state.kelas = this.value;
-      if (!state.kelas) { hide('step2'); return; }
-      loadSiswa(state.kelas);
-    });
-    $('q').addEventListener('input', function () {
-      clearTimeout(state.acTimer);
-      var v = this.value.trim();
-      if (v.length < 2) { closeAc(); return; }
-      state.acTimer = setTimeout(doSearch, 250);
-    });
+    $('btnCari').addEventListener('click', function () { doSearch(); });
     $('q').addEventListener('keydown', function (e) {
-      var ul = $('acList'); if (ul.classList.contains('hidden') || !state.acItems.length) return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); state.acIndex = Math.min(state.acIndex + 1, state.acItems.length - 1); highlightAc(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); state.acIndex = Math.max(state.acIndex - 1, 0); highlightAc(); }
-      else if (e.key === 'Enter' && state.acIndex >= 0) { e.preventDefault(); openSiswa(state.acItems[state.acIndex].noPeserta); }
-      else if (e.key === 'Escape') closeAc();
+      if (e.key === 'Enter') { e.preventDefault(); doSearch(); }
     });
-    document.addEventListener('click', function (e) { if (!e.target.closest('.search-wrap')) closeAc(); });
+    $('tingkat').addEventListener('change', function () { state.tingkat = this.value; });
+    $('kelas').addEventListener('change', function () { state.kelas = this.value; });
   }
 
-  function loadSiswa(kelas) {
+  function doSearch(retryCount) {
+    retryCount = retryCount || 0;
+    var q = $('q').value.trim();
+    if (q.length < 2) { alert('Ketik minimal 2 huruf untuk mencari.'); return; }
+    state.isSearching = true;
+    $('btnCari').disabled = true;
+    $('btnCari').textContent = 'Mencari...';
     show('step2');
     var ul = $('listSiswa');
-    ul.innerHTML = '<li class="loading">Memuat siswa...</li>';
-    google.script.run.withSuccessHandler(function (list) {
-      ul.innerHTML = '';
-      if (!list.length) { ul.innerHTML = '<li class="loading">Tidak ada siswa.</li>'; return; }
-      list.forEach(function (s) {
-        var li = document.createElement('li');
-        li.innerHTML = '<span class="nama">' + esc(s.nama) + '</span><span class="nopes">' + esc(s.noPeserta) + '</span>';
-        li.addEventListener('click', function () { openSiswa(s.noPeserta); });
-        ul.appendChild(li);
-      });
-    }).withFailureHandler(function (err) {
-      ul.innerHTML = '';
-      $('errSiswa').textContent = 'Gagal memuat siswa: ' + err.message; show('errSiswa');
-    }).getSiswa(kelas, state.tingkat || '');
-  }
+    ul.innerHTML = '<li class="loading">Memuat data...</li>';
+    $('errSiswa').classList.add('hidden');
+    $('searchPages').innerHTML = '';
 
-  function doSearch() {
-    var q = $('q').value.trim();
-    if (q.length < 2) { closeAc(); return; }
-    google.script.run.withSuccessHandler(renderAc).withFailureHandler(function (err) {
-      $('acList').innerHTML = '<li class="empty">Gagal: ' + esc(err.message) + '</li>';
-      $('acList').classList.remove('hidden');
+    google.script.run.withSuccessHandler(function (list) {
+      state.isSearching = false;
+      $('btnCari').disabled = false;
+      $('btnCari').textContent = 'Cari';
+      state.searchResults = list || [];
+      state.searchPage = 1;
+      renderSearchResults();
+    }).withFailureHandler(function (err) {
+      if (retryCount < 2) {
+        setTimeout(function () { doSearch(retryCount + 1); }, 1500);
+      } else {
+        state.isSearching = false;
+        $('btnCari').disabled = false;
+        $('btnCari').textContent = 'Cari';
+        ul.innerHTML = '';
+        $('errSiswa').textContent = 'Gagal memuat data: ' + err.message + '. Silakan coba lagi.';
+        $('errSiswa').classList.remove('hidden');
+      }
     }).searchSiswa(q, state.tingkat || '', state.kelas || '');
   }
-  function renderAc(list) {
-    var ul = $('acList'); state.acItems = list || []; state.acIndex = -1;
-    if (!state.acItems.length) { ul.innerHTML = '<li class="empty">Tidak ada nama cocok.</li>'; ul.classList.remove('hidden'); return; }
+
+  function renderSearchResults() {
+    var ul = $('listSiswa');
+    var pagesDiv = $('searchPages');
     ul.innerHTML = '';
-    state.acItems.forEach(function (s) {
+    pagesDiv.innerHTML = '';
+    if (!state.searchResults.length) {
+      ul.innerHTML = '<li class="loading">Tidak ada siswa ditemukan.</li>';
+      return;
+    }
+    var total = state.searchResults.length;
+    var limit = state.searchLimit;
+    var totalPages = Math.ceil(total / limit);
+    var start = (state.searchPage - 1) * limit;
+    var end = Math.min(start + limit, total);
+    for (var i = start; i < end; i++) {
+      var s = state.searchResults[i];
       var li = document.createElement('li');
-      li.innerHTML = '<span>' + esc(s.nama) + '</span><span class="meta">' + esc(s.kelas) + ' &middot; ' + esc(s.noPeserta) + '</span>';
-      li.addEventListener('mousedown', function (ev) { ev.preventDefault(); openSiswa(s.noPeserta); $('q').value = s.nama; closeAc(); });
+      li.innerHTML = '<span class="nama">' + esc(s.nama) + '</span><span class="nopes">' + esc(s.noPeserta) + '</span>';
+      li.addEventListener('click', function (nopes) { return function () { openSiswa(nopes); }; }(s.noPeserta));
       ul.appendChild(li);
-    });
-    ul.classList.remove('hidden');
-  }
-  function closeAc() { var ul = $('acList'); if (!ul) return; ul.classList.add('hidden'); ul.innerHTML = ''; state.acItems = []; state.acIndex = -1; }
-  function highlightAc() {
-    var lis = $('acList').querySelectorAll('li');
-    for (var i = 0; i < lis.length; i++) lis[i].classList.toggle('active', i === state.acIndex);
-    if (lis[state.acIndex]) lis[state.acIndex].scrollIntoView({ block: 'nearest' });
+    }
+    if (totalPages > 1) {
+      for (var p = 1; p <= totalPages; p++) {
+        var btn = document.createElement('button');
+        btn.textContent = p;
+        if (p === state.searchPage) btn.className = 'cur';
+        btn.addEventListener('click', function (page) {
+          return function () {
+            state.searchPage = page;
+            renderSearchResults();
+            ul.scrollIntoView({ behavior: 'smooth' });
+          };
+        }(p));
+        pagesDiv.appendChild(btn);
+      }
+    }
   }
 
   function openSiswa(nopes) { location.hash = '#/siswa/' + encodeURIComponent(nopes); }
