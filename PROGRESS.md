@@ -2,7 +2,7 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 10 (LJO V.2.8 - PIN siswa, deployment @NN).
+Terakhir diperbarui: Sesi 10 (LJO V.2.8 - PIN siswa, deployment @19).
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
@@ -28,7 +28,7 @@ Terakhir diperbarui: Sesi 10 (LJO V.2.8 - PIN siswa, deployment @NN).
 | Teks soal | TIDAK DIPERLUKAN (input dari kertas) |
 | Score / penilaian | BELUM (fitur berikutnya) |
 
-Deployment aktif: `@9` (ID `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w`). ID lama `AKfycbzpLS6d...` sudah tidak dipakai.
+Deployment aktif: `@19` (ID `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w`). ID lama `AKfycbzpLS6d...` sudah tidak dipakai.
 
 ---
 
@@ -194,13 +194,13 @@ Permintaan user: PIN keamanan saat siswa klik Kerjakan/Lanjutkan, referensi tang
 - Perbaikan terkait: kunci cache diganti `LJO_INFO_V2` dan `LJO_KELAS_INFO_V2` agar cache lama (baris tetap) tidak terbaca kode baru.
 - Catatan: `getDetailLengkap` (profil) belum meminta PIN; PIN hanya melindungi mulai/lanjut ujian.
 
-Deploy: @NN (ID sama).
+Deploy: @19 (ID sama; digabung dengan penyempurnaan sesi 10c).
 
 ### Sesi 10c - LJO V.2 Implementasi PIN (penyempurnaan)
 - `gas/Kode.js`: `pinFromLahir_` kini juga membaca teks tahun-di-depan dengan pemisah `-`, `/` atau `.` (contoh `2014-07-17`, `2014/07/17`, `2014.7.5` menjadi `17072014`, `17072014`, `05072014`).
 - `docs/app.js` dan `gas/Index.html`: dialog PIN diberi checkbox "Tampilkan PIN" (kolom beralih `password`/`text`) supaya siswa tidak salah ketik dan menghabiskan jatah 5 percobaan.
 
-Deploy: @NN (ID sama).
+Deploy: @19 (ID sama).
 
 ## 4. Keputusan Desain Penting
 
@@ -324,3 +324,5 @@ Rekomendasi operasional:
 | @12 | LJO V.2.6 (ikon Home) | ID sama; tombol Home di header; akses perlu dicek Anyone |
 | @11 | LJO V.2.5 (REKAP PSAS 2 tab) | ID sama; Rekap Nilai per siswa; akses perlu dicek Anyone |
 | @10 | LJO V.2.4 (REKAP PSAS) | ID sama; action `getRekapPublik` (agregat saja, tanpa data siswa); akses perlu di-set Anyone dan diuji Incognito |
+| @17 | LJO V.2.7 (INFO Key/Value, guard frontend) | ID sama; flag `frontendDocs`/`frontendGas`, cek rekap kirim/nilai |
+| @19 | LJO V.2.8 (PIN siswa + ikon mata) | ID sama; PIN `DDMMYYYY`, 5x salah kunci 5 menit; `clasp push --force` 4 file; akses perlu dicek ulang Anyone |

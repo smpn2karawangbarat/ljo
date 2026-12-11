@@ -101,7 +101,7 @@ ljo/
 | Script ID | `1mRZ7R1Lpo3c-H0BbRU1goIhiXuJouxUFxxynkaWg4UUY8WBs86rkegTq` |
 | Deployment ID | `AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w` (ID lama `AKfycbzpLS6d...` sudah tidak dipakai) |
 | URL Web App | `https://script.google.com/macros/s/AKfycbyvy-su0k0gdt7HiVeZboG1ccBO7HTysmn72y5QHRcfYfC5DkEaSYj_ulD6OYYkZ_RO9w/exec` |
-| Versi aktif | `@12` (LJO V.2.6 - ikon Home) |
+| Versi aktif | `@19` (LJO V.2.8 - PIN siswa) |
 | Akun Google | `smpnduakarawangbarat@gmail.com` |
 
 ### Kebijakan URL Stabil (penting - sudah ditanam di Google Sites)
