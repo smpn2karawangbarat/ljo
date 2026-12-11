@@ -120,7 +120,7 @@ ljo/
 var CONFIG = {
   SPREADSHEET_ID: '',
   SHEET: { PESERTA: 'DATA-PESERTA', JADWAL: 'JADWAL', INFO: 'INFO', REKAP: 'REKAP' },
-  TOLERANCE_MINUTES: 120,               // fallback bila INFO!B5 kosong
+  TOLERANCE_MINUTES: 120,               // fallback bila Toleransi di INFO kosong
   HP_OPTIONS: ['Sendiri','Teman','Pengawas','Sekolah','Lainnya'],
   OPTIONS: ['A','B','C','D'],
   SEARCH_LIMIT: 15,
@@ -169,19 +169,30 @@ Kolom: `NO`, `KODE MAPEL`, `TINGKAT`, `MATA PELAJARAN`, `KUNCI`.
 Pemetaan kode mapel: PAI, PPS, BIN, SBP (Prakarya/Seni), IPA, SUN (B. Sunda), IPS, ING, PJK, MTK, INF. SENI MUSIK/TARI/RUPA tidak dipakai (digabung ke SBP).
 
 ### 7.4 `INFO`
-| Sel | Isi | Contoh |
-|---|---|---|
-| A1 | Judul | `LJO` |
-| A2 | Sub judul | `Lembar Jawaban Online` |
-| A3 / B3 | Label / Nama Sekolah | `Nama Sekolah :` / `SMPN 2 Karawang Barat` |
-| A4 / B4 | Label / Kegiatan | `Kegiatan:` / `PSAS Ganjil 2026` |
-| A5 / B5 / C5 | `Toleransi:` / angka / satuan | `Toleransi:` / `120` / `Menit` |
-| A6 / B6 | `Aplikasi Aktif:` / `Ya` atau `Tidak` | `Aplikasi Aktif:` / `Ya` |
-| A7+ | Petunjuk tambahan | bebas |
+Tabel Key/Value/Satuan. Baris 1 = header (`Key | Value | Satuan`). Nilai dicari lewat LABEL di kolom A (tidak peka huruf besar/kecil, titik dua di akhir diabaikan), jadi urutan baris boleh berubah. Kolom C hanya dipakai untuk satuan Toleransi.
+| Key (kolom A) | Value (kolom B) | Satuan (C) | Contoh |
+|---|---|---|---|
+| Nama Applikasi Web: | `Judul - Sub judul` (tanda kutip luar diabaikan) | | `LJO - Lembar Jawaban Online` |
+| Nama Sekolah: | teks | | `SMPN 2 Karawang Barat` |
+| Kegiatan: | teks | | `PSAS Ganjil 2026` |
+| Toleransi: | angka | `Menit`/`Jam`/`Hari` | `6` / `Hari` |
+| Aplikasi Aktif: | `Ya` / `Tidak` | | `Tidak` |
+| Daftar Kelas: | `7.A\|7.B\|...` (dipisah tanda garis tegak) | | |
+| Petunjuk: | SATU sel, tiap kalimat dipisah Ctrl+Enter | | |
+| Fronted \ljo\docs: | `Aktif` / `Tidak` | | `Aktif` |
+| Fronted \ljo\gas: | `Aktif` / `Tidak` | | `Aktif` |
+| Cek Rekap Kirim: | `On` / `Off` | | `On` |
+| Cek Rekap Nilai: | `On` / `Off` | | `Off` |
 
-**Mode perbaikan (V.2.3):** B6 = `Tidak` (juga false/0/no/nonaktif/mati) -> card info tampil tanpa petunjuk, filter/pencarian/daftar siswa disembunyikan, muncul pesan perbaikan, dan `mulaiUjian` menolak mulai baru (error `maintenance`; resume dan `submitUjian` tetap boleh). B6 = `Ya` -> normal. Jika A6 bukan label `Aplikasi Aktif`, baris 6 dibaca sebagai petunjuk dan aplikasi dianggap aktif.
+Nilai nonaktif: tidak, false, 0, no, nonaktif, mati, off (tidak peka huruf besar/kecil). Label yang tidak ada dianggap AKTIF. Cache `getInfo()` 60 detik.
 
-**Satuan toleransi:** `Menit` (x1), `Jam` (x60), `Hari` (x1440). Jika B5 kosong/tidak valid -> fallback `CONFIG.TOLERANCE_MINUTES` (120 menit).
+**Mode perbaikan:** `Aplikasi Aktif: Tidak` -> card info tampil tanpa petunjuk, filter/pencarian/daftar siswa disembunyikan, muncul pesan perbaikan. Guard server: `getDetailLengkap` dan `mulaiUjian` baru menolak (error `maintenance`; resume dan `submitUjian` tetap boleh). Link langsung `#/siswa/...` dan `#/ujian/...` dialihkan ke Home (card perbaikan) di kedua frontend.
+
+**Frontend:** `Fronted \ljo\docs` / `gas` = `Tidak` -> frontend tersebut menampilkan pesan "Halaman Ini Dinonaktifkan". Bisa salah satu atau keduanya. (Backend `/exec` tetap hidup.)
+
+**Cek Rekap:** `Cek Rekap Kirim` / `Cek Rekap Nilai` = `Off` -> data terkait TIDAK dikirim oleh `getRekapPublik`, tab disembunyikan; bila keduanya Off, tombol REKAP PSAS disembunyikan.
+
+**Satuan toleransi:** `Menit` (x1), `Jam` (x60), `Hari` (x1440). Jika nilai Toleransi kosong/tidak valid -> fallback `CONFIG.TOLERANCE_MINUTES` (120 menit).
 
 ### 7.5 `REKAP` (auto-create)
 | # | Kolom | Sumber |

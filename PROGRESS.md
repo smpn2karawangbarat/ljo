@@ -2,7 +2,7 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 9 (LJO V.2.6 - ikon Home di header, deployment @12).
+Terakhir diperbarui: Sesi 10 (LJO V.2.7 - INFO tabel + flag, deployment @NN).
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
@@ -174,6 +174,18 @@ Deploy: @11 (ID sama).
 
 ### Sesi 9c - LJO V.2.6 (ikon Home)
 Masalah: setelah membuka REKAP PSAS, pengguna tidak bisa kembali ke halaman LJO tanpa mengedit URL. Perbaikan: tombol ikon rumah (`#btnHome`, kelas `home-btn`) di samping judul LJO pada header, di kedua frontend. Klik -> `#/` (jika sudah di home, `goHome()` dan scroll ke atas). Perubahan: `gas/Index.html`, `docs/index.html`, `docs/app.js`, `docs/style.css` (`.title-row`, `.home-btn`). Deploy: @12 (ID sama).
+
+### Sesi 10 - LJO V.2.7 (sheet INFO tabel Key/Value/Satuan + flag + guard link langsung)
+Permintaan user: sheet INFO dipakai sebagai tabel (header Key, Value, Satuan; kolom C hanya satuan Toleransi), Petunjuk satu sel Ctrl+Enter, flag frontend docs/gas, flag Cek Rekap Kirim/Nilai (On/Off), dan link langsung `#/siswa/...` tidak boleh terbuka saat Aplikasi Aktif = Tidak.
+
+Perubahan:
+- `gas/Kode.js`: `getInfo()` dan `getKelasInfo()` membaca INFO lewat LABEL kolom A (`readInfoMap_`), bukan nomor baris. Field baru: `frontendDocs`, `frontendGas`, `cekRekapKirim`, `cekRekapNilai`. Nama Applikasi Web dipecah `Judul - Sub judul`. Petunjuk dipecah per newline. Nilai nonaktif: tidak/false/0/no/nonaktif/mati/off; label tidak ada = aktif. Cache getInfo 60 detik.
+- Guard server: `getDetailLengkap` kini mengembalikan error `maintenance` saat nonaktif (sebelumnya hanya `mulaiUjian`). `getRekapPublik` tidak mengirim data done/nilai bila flag Off.
+- `docs/app.js` dan `gas/Index.html`: router mengalihkan `#/siswa` dan `#/ujian` ke Home saat nonaktif; pesan "Halaman Ini Dinonaktifkan" bila flag frontend Tidak; tab rekap mengikuti flag; tombol REKAP PSAS disembunyikan bila kedua cek Off.
+- Akar masalah link langsung: `route()` frontend docs tidak memeriksa `aplikasiAktif` untuk rute `siswa`/`ujian`, dan server hanya memblokir `mulaiUjian`.
+- Link langsung di GAS: tidak berfungsi karena halaman GAS berjalan di iframe sandbox (googleusercontent), sehingga `location.hash` URL luar tidak terbaca. Opsi nanti (DITUNDA): parameter query `?nopes=...` dibaca `doGet` lalu diteruskan ke halaman.
+
+Deploy: @NN (ID sama).
 
 ## 4. Keputusan Desain Penting
 

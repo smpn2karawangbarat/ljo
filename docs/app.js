@@ -54,11 +54,26 @@
   function route() {
     var hash = location.hash.replace(/^#/, '') || '/';
     var parts = hash.split('/').filter(function (x) { return x !== ''; });
+    if (INFO && INFO.frontendDocs === false) return renderFrontendOff_();
     if (parts.length === 0) return goHome();
+    if (parts[0] === 'rekap') return goRekap();
+    // Link langsung (#/siswa/..., #/ujian/...) ikut mode perbaikan: kembali ke Home yang menampilkan card perbaikan.
+    if (INFO && INFO.aplikasiAktif === false && (parts[0] === 'siswa' || parts[0] === 'ujian')) {
+      if (location.hash !== '#/') { location.replace('#/'); return; }
+      return goHome();
+    }
     if (parts[0] === 'siswa' && parts[1]) return goDetail(decodeURIComponent(parts[1]));
     if (parts[0] === 'ujian' && parts[1] && parts[2]) return goExam(decodeURIComponent(parts[1]), parseInt(parts[2], 10));
-    if (parts[0] === 'rekap') return goRekap();
     return goHome();
+  }
+
+  // Frontend docs dimatikan lewat sheet INFO: tampilkan pesan, bukan aplikasi.
+  function renderFrontendOff_() {
+    setView('home');
+    var box = $('view-home');
+    box.dataset.built = '';
+    box.innerHTML = '<div class="maintenance-card"><div class="m-title">Halaman Ini Dinonaktifkan</div>' +
+      '<div class="m-msg">Halaman ini sedang tidak digunakan. Silakan buka link alternatif lain.</div></div>';
   }
   window.addEventListener('hashchange', route);
 
@@ -316,7 +331,10 @@
     setView('detail');
     var box = $('view-detail');
     box.innerHTML = '<div class="loading">Memuat data siswa...</div>';
-    api('getDetailLengkap', [nopes]).then(renderDetail).catch(function (err) {
+    api('getDetailLengkap', [nopes]).then(function (res) {
+      if (res && res.error === 'maintenance') { location.replace('#/'); return; }
+      renderDetail(res);
+    }).catch(function (err) {
       box.innerHTML = '<div class="card"><button class="back" onclick="location.hash=\'#/\'">&larr; Kembali</button><div class="error">Gagal memuat: ' + esc(err.message) + '</div></div>';
     });
   }
@@ -580,6 +598,12 @@
   function renderRekap(data) {
     var box = $('view-rekap');
     if (!data || !data.perGrade) { box.innerHTML = '<div class="card">Belum ada data rekap.</div>'; return; }
+    if (data.cekRekapKirim === false && data.cekRekapNilai === false) {
+      box.innerHTML = '<div class="card"><button class="back" onclick="location.hash=\'#/\'">&larr; Kembali</button><div class="hint">Rekap PSAS sedang dinonaktifkan.</div></div>';
+      return;
+    }
+    if (data.cekRekapKirim === false && REKAP_TAB !== 'nilai') REKAP_TAB = 'nilai';
+    if (data.cekRekapNilai === false && REKAP_TAB === 'nilai') REKAP_TAB = 'kirim';
     REKAP_LAST = data;
     var html = rekapTabsHtml_() + '<div class="rekap-head"><h2>REKAP PSAS</h2><div class="rekap-stats">' +
       '<div class="rekap-stat">Total Siswa<b>' + esc(String(data.totalSiswa)) + '</b></div>' +
@@ -608,9 +632,10 @@
   var REKAP_TAB = 'kirim';
   var REKAP_LAST = null;
   function rekapTabsHtml_() {
+    var d = REKAP_LAST || {};
     return '<div class="rekap-tabs">' +
-      '<button type="button" data-rtab="kirim" class="' + (REKAP_TAB !== 'nilai' ? 'on' : '') + '">Rekap Kirim</button>' +
-      '<button type="button" data-rtab="nilai" class="' + (REKAP_TAB === 'nilai' ? 'on' : '') + '">Rekap Nilai</button></div>';
+      (d.cekRekapKirim === false ? '' : '<button type="button" data-rtab="kirim" class="' + (REKAP_TAB !== 'nilai' ? 'on' : '') + '">Rekap Kirim</button>') +
+      (d.cekRekapNilai === false ? '' : '<button type="button" data-rtab="nilai" class="' + (REKAP_TAB === 'nilai' ? 'on' : '') + '">Rekap Nilai</button>') + '</div>';
   }
   function fmtNilai_(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
   function buildNilaiTable_(pg) {
@@ -696,6 +721,7 @@
     if (info.subtitle) $('hSub').textContent = info.subtitle;
     if (info.sekolah) $('hSekolah').textContent = info.sekolah;
     document.title = (info.title || 'LJO') + ' - ' + (info.subtitle || '');
+    if (info.cekRekapKirim === false && info.cekRekapNilai === false && $('btnRekap')) $('btnRekap').classList.add('hidden');
     route();
   }).catch(function () {
     route();

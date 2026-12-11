@@ -186,6 +186,46 @@ function doPost(e) {
 }
 
 // ========== INFO ==========
+// Sheet INFO berbentuk tabel: baris 1 = header (Key | Value | Satuan), lalu satu baris per pengaturan.
+// Nilai dicari lewat LABEL di kolom A (bukan nomor baris), jadi urutan baris boleh berubah.
+function infoKey_(s) {
+  return norm_(s).toLowerCase().replace(/:+$/, '').trim();
+}
+function readInfoMap_(sh) {
+  var last = Math.max(sh.getLastRow(), 1);
+  var vals = sh.getRange(1, 1, last, 3).getValues();
+  var map = {};
+  for (var i = 0; i < vals.length; i++) {
+    var k = infoKey_(vals[i][0]);
+    if (!k || map.hasOwnProperty(k)) continue;
+    map[k] = { value: vals[i][1], unit: vals[i][2] };
+  }
+  return map;
+}
+function infoFind_(map, re) {
+  for (var k in map) {
+    if (map.hasOwnProperty(k) && re.test(k)) return map[k];
+  }
+  return null;
+}
+function isOffValue_(v) {
+  var s = norm_(v).toLowerCase();
+  return s === 'tidak' || s === 'false' || s === '0' || s === 'no' || s === 'nonaktif' || s === 'mati' || s === 'off';
+}
+// Label tidak ada -> dianggap aktif (kompatibel dengan sheet lama).
+function infoToggle_(entry) { return entry ? !isOffValue_(entry.value) : true; }
+function stripQuotes_(s) {
+  var t = String(s).trim();
+  while (t.length && t.charAt(0) === '"') t = t.slice(1);
+  while (t.length && t.charAt(t.length - 1) === '"') t = t.slice(0, -1);
+  return t.trim();
+}
+function cleanPetunjukLine_(s) {
+  var t = String(s).trim();
+  while (t.length && "-*' ".indexOf(t.charAt(0)) >= 0) t = t.slice(1);
+  return t.trim();
+}
+
 function getKelasInfo() {
   var cache = CacheService.getScriptCache();
   var cached = cache.get('LJO_KELAS_INFO');
@@ -195,7 +235,8 @@ function getKelasInfo() {
   try {
     var sh = ss_().getSheetByName(CONFIG.SHEET.INFO);
     if (!sh) return { kelasList: [] };
-    var val = sh.getRange(7, 2).getValue(); // Sel B7
+    var e = infoFind_(readInfoMap_(sh), /^daftar kelas/);
+    var val = e ? e.value : '';
     if (!val) return { kelasList: [] };
     var list = String(val).split('|').map(function(s) { return s.trim(); }).filter(function(s) { return s !== ''; });
     var result = { kelasList: list };
@@ -219,50 +260,63 @@ function getInfo() {
     toleranceMinutes: CONFIG.TOLERANCE_MINUTES,
     toleranceLabel: 'Menit',
     toleranceDisplay: CONFIG.TOLERANCE_MINUTES + ' Menit',
-    aplikasiAktif: true
+    aplikasiAktif: true,
+    frontendDocs: true,
+    frontendGas: true,
+    cekRekapKirim: true,
+    cekRekapNilai: true
   };
   try {
     var sh = ss_().getSheetByName(CONFIG.SHEET.INFO);
     if (!sh) {
-      cache.put('LJO_INFO', JSON.stringify(out), 1800);
+      cache.put('LJO_INFO', JSON.stringify(out), 60);
       return out;
     }
-    var last = Math.max(sh.getLastRow(), 6);
-    var r = sh.getRange(1, 1, last, 3).getValues();
-    out.title = norm_(r[0][0]) || d.title;
-    out.subtitle = norm_(r[1][0]) || d.subtitle;
-    out.sekolah = norm_(r[2][1]) || norm_(String(r[2][0]).replace(/[:\uFF1A]\s*$/, '')) || d.sekolah;
-    out.kegiatan = norm_(r[3][1]) || norm_(String(r[3][0]).replace(/[:\uFF1A]\s*$/, '')) || d.kegiatan;
-    var r5 = r[4] || [];
-    var b5 = Number(r5[1]);
-    var c5 = norm_(r5[2]);
-    if (b5 && b5 > 0) {
-      var unit = c5.toLowerCase();
-      var mult = 1;
-      if (unit.indexOf('jam') === 0) mult = 60;
-      else if (unit.indexOf('hari') === 0) mult = 1440;
-      out.toleranceMinutes = Math.round(b5 * mult);
-      out.toleranceLabel = c5 || 'Menit';
-      out.toleranceDisplay = b5 + ' ' + (c5 || 'Menit');
+    var m = readInfoMap_(sh);
+    var e = infoFind_(m, /^nama app/);
+    if (e) {
+      var nm = stripQuotes_(norm_(e.value));
+      if (nm) {
+        var sp = nm.indexOf(' - ');
+        if (sp > 0) {
+          out.title = nm.slice(0, sp).trim() || d.title;
+          out.subtitle = nm.slice(sp + 3).trim() || d.subtitle;
+        } else {
+          out.title = nm;
+        }
+      }
     }
-    var r6 = r[5] || [];
-    var a6 = norm_(r6[0]);
-    var b6raw = norm_(r6[1]);
-    var petunjukStart = 5;
-    if (a6 && a6.toLowerCase().indexOf('aplikasi aktif') >= 0) {
-      var b6low = b6raw.toLowerCase();
-      out.aplikasiAktif = !(b6low === 'tidak' || b6low === 'false' || b6low === '0' || b6low === 'no' || b6low === 'nonaktif' || b6low === 'mati');
-      petunjukStart = 6;
+    e = infoFind_(m, /^nama sekolah/);
+    if (e && norm_(e.value)) out.sekolah = norm_(e.value);
+    e = infoFind_(m, /^kegiatan/);
+    if (e && norm_(e.value)) out.kegiatan = norm_(e.value);
+    e = infoFind_(m, /^toleransi/);
+    if (e) {
+      var b5 = Number(e.value);
+      var c5 = norm_(e.unit);
+      if (b5 && b5 > 0) {
+        var unit = c5.toLowerCase();
+        var mult = 1;
+        if (unit.indexOf('jam') === 0) mult = 60;
+        else if (unit.indexOf('hari') === 0) mult = 1440;
+        out.toleranceMinutes = Math.round(b5 * mult);
+        out.toleranceLabel = c5 || 'Menit';
+        out.toleranceDisplay = b5 + ' ' + (c5 || 'Menit');
+      }
     }
-    var extra = [];
-    for (var i = petunjukStart; i < r.length; i++) {
-      var a = norm_(r[i][0]); var b = norm_(r[i][1]);
-      var line = a && b ? a + ' ' + b : (a || b);
-      if (line) extra.push(line);
+    out.aplikasiAktif = infoToggle_(infoFind_(m, /^aplikasi aktif/));
+    out.frontendDocs = infoToggle_(infoFind_(m, /(fronted|frontend).*docs/));
+    out.frontendGas = infoToggle_(infoFind_(m, /(fronted|frontend).*gas/));
+    out.cekRekapKirim = infoToggle_(infoFind_(m, /^cek rekap kirim/));
+    out.cekRekapNilai = infoToggle_(infoFind_(m, /^cek rekap nilai/));
+    // Petunjuk: satu sel, tiap baris dipisah Ctrl+Enter (newline).
+    e = infoFind_(m, /^petunjuk/);
+    if (e) {
+      var lines = stripQuotes_(e.value).split(String.fromCharCode(10)).map(cleanPetunjukLine_).filter(function (x) { return x !== ''; });
+      if (lines.length) out.petunjuk = lines;
     }
-    if (extra.length) out.petunjuk = extra;
-  } catch (e) { /* fallback */ }
-  cache.put('LJO_INFO', JSON.stringify(out), 1800); // 30 menit
+  } catch (err) { /* fallback */ }
+  cache.put('LJO_INFO', JSON.stringify(out), 60); // 1 menit agar perubahan sheet cepat terbaca
   return out;
 }
 
@@ -669,6 +723,15 @@ function getRekapPublik() {
     };
   });
 
+  // Flag INFO: Cek Rekap Kirim / Cek Rekap Nilai. Saat Off, data tidak dikirim ke browser.
+  var inf = getInfo();
+  var kirimOn = inf.cekRekapKirim !== false;
+  var nilaiOn = inf.cekRekapNilai !== false;
+  if (!kirimOn) done = {};
+  if (!nilaiOn) {
+    grades.forEach(function (t) { perGrade[t].siswa = []; });
+  }
+
   return {
     classes: classes,
     mapels: mapels,
@@ -677,7 +740,9 @@ function getRekapPublik() {
     grades: grades,
     perGrade: perGrade,
     totalSiswa: ctx.t.rows.length,
-    totalSubmit: rows.length
+    totalSubmit: kirimOn ? rows.length : 0,
+    cekRekapKirim: kirimOn,
+    cekRekapNilai: nilaiOn
   };
 }
 
@@ -721,6 +786,10 @@ function getDetailLengkap(nopes) {
   var siswa = getSiswaByNopes_(nopes);
   if (!siswa) throw new Error('Siswa dengan No Peserta ' + nopes + ' tidak ditemukan.');
   var info = getInfo();
+  // Guard mode perbaikan: profil/jadwal siswa tidak dibuka saat aplikasi nonaktif (termasuk lewat link langsung).
+  if (info.aplikasiAktif === false) {
+    return { error: 'maintenance', message: 'Aplikasi LJO ini sedang dalam perbaikan/ silahkan buka lagi nanti atau buka link arternatif lain' };
+  }
   var tolMin = info.toleranceMinutes || CONFIG.TOLERANCE_MINUTES;
   var jadwal = getJadwal();
   var rekapData = getRekapData_(nopes);
