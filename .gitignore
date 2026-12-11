@@ -12,6 +12,13 @@ __pycache__/
 .clasp.json
 .clasprc.json
 
+# Data siswa (folder penuh) dan foto profil
+tools-data/
+2627/
+
+# Dokumen AI lokal (salinan #1.PENTING-BACA-DULU.md)
+AGENTS.md
+
 # Lain-lain
 .vscode/
 node_modules/
