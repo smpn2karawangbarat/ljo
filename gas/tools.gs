@@ -25,13 +25,20 @@ var PUB_CFG = {
   CACHE_SEC: 300,
   REPORT_LAPORAN: 'PUBLIK_LAPORAN',
   REPORT_BARU: 'PUBLIK_BARU',
-  REPORT_TANPA_PESERTA: 'PUBLIK_TANPA_PESERTA'
+  REPORT_SIAP_IMPOR: 'REKAP_SIAP_IMPOR',
+  REPORT_BEDA_SKOR: 'Beda_Skor',
+  SKOR_ABAIKAN: 1,   // selisih <= ini dianggap pembulatan/kecil -> diabaikan
+  SKOR_JAUH: 10      // selisih > ini = terlalu jauh -> dilaporkan di Beda_Skor, TIDAK ditimpa
 };
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Tools LJO')
     .addItem('1. Bandingkan Link Publik (simulasi)', 'toolsBandingPublik')
     .addItem('2. Impor Link Publik ke REKAP', 'toolsImporPublik')
+    .addSeparator()
+    .addItem('3. Download REKAP_SIAP_IMPOR (belum ada di sistem)', 'toolsDownloadSiapImpor')
+    .addItem('4. Update Skor dari Sistem', 'toolsUpdateSkor')
+    .addItem('5. Rapikan_Rekap (urut Mapel-Nama-Kelas)', 'toolsRapikanRekap')
     .addSeparator()
     .addItem('Hapus sheet laporan publik', 'toolsHapusLaporanPublik')
     .addToUi();
@@ -43,7 +50,7 @@ function toolsImporPublik() { P_jalankan_(true); }
 function toolsHapusLaporanPublik() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var names = [PUB_CFG.REPORT_LAPORAN, PUB_CFG.REPORT_BARU, PUB_CFG.REPORT_TANPA_PESERTA];
+  var names = [PUB_CFG.REPORT_LAPORAN, PUB_CFG.REPORT_BARU];
   var ada = names.filter(function (n) { return ss.getSheetByName(n); });
   if (!ada.length) { ui.alert('Tidak ada sheet laporan publik.'); return; }
   var r = ui.alert('Hapus sheet laporan', 'Hapus sheet: ' + ada.join(', ') + '?\nSheet REKAP tidak diubah.', ui.ButtonSet.YES_NO);
@@ -231,18 +238,18 @@ function P_tulisLaporan_(res, eventId, doImport, inserted) {
 
   var hdrBaru = ['Nomor Peserta', 'Nama', 'Kelas', 'Mata Pelajaran', 'Score', 'Kode Mapel', 'Email_Belajar'];
   var rowsBaru = res.rows.map(function (r) { return [r.nopes, r.nama, r.kls, r.mapel, r.score, r.code, r.email]; });
-  var hdrTanpa = ['Nomor Peserta (publik)', 'Nama (publik)', 'Kelas (publik)', 'Mata Pelajaran', 'Score', 'Alasan'];
+  
 
   P_writeSheet_(ss, C.REPORT_LAPORAN, ['Item', 'Nilai'], sum);
   P_writeSheet_(ss, C.REPORT_BARU, hdrBaru, rowsBaru);
-  P_writeSheet_(ss, C.REPORT_TANPA_PESERTA, hdrTanpa, res.tanpaPeserta);
+  
   P_reorderLaporan_(ss);
 }
 
-// Tempatkan PUBLIK_LAPORAN, PUBLIK_BARU, PUBLIK_TANPA_PESERTA berurutan (BARU & TANPA di bawah LAPORAN)
+// Tempatkan PUBLIK_LAPORAN dan PUBLIK_BARU berurutan (BARU di bawah LAPORAN)
 function P_reorderLaporan_(ss) {
   var C = PUB_CFG;
-  var trio = [C.REPORT_LAPORAN, C.REPORT_BARU, C.REPORT_TANPA_PESERTA];
+  var trio = [C.REPORT_LAPORAN, C.REPORT_BARU];
   var all = ss.getSheets().map(function (sh) { return sh.getName(); });
   var present = trio.filter(function (n) { return all.indexOf(n) >= 0; });
   if (present.length < 2) return;
@@ -307,6 +314,253 @@ function P_tulisRekap_(ss, rows) {
   } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 
+// ================= alat tambahan: siap impor, update skor, rapikan =================
+function P_tanyaEvent_(ui) {
+  var resp = ui.prompt('Link Publik', 'Tempel URL halaman publik (atau UUID event):', ui.ButtonSet.OK_CANCEL);
+  if (resp.getSelectedButton() !== ui.Button.OK) return '';
+  var eventId = P_ambilEventId_(resp.getResponseText());
+  if (!eventId) ui.alert('Link tidak valid', 'URL harus memuat ?event=<UUID>.', ui.ButtonSet.OK);
+  return eventId;
+}
+
+function P_esc_(v) { return P_s_(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function P_kosong_(row) {
+  return row.every(function (c) { return P_s_(c) === ''; });
+}
+
+function P_skorNum_(v) {
+  if (typeof v === 'number') return isNaN(v) ? null : v;
+  var t = P_s_(v).replace(',', '.');
+  if (t === '') return null;
+  var n = parseFloat(t);
+  return isNaN(n) ? null : n;
+}
+
+// KODE MAPEL -> nama mapel resmi (sheet JADWAL)
+function P_kodeToMapel_(ss) {
+  var C = PUB_CFG, map = {}, js = ss.getSheetByName(C.SHEET_JADWAL);
+  if (js && js.getLastRow() > 1) {
+    var jt = P_table_(ss, C.SHEET_JADWAL);
+    if (jt.idx.MATAPELAJARAN != null && jt.idx.KODEMAPEL != null) {
+      jt.rows.forEach(function (r) {
+        var m = P_s_(r[jt.idx.MATAPELAJARAN]), kd = P_s_(r[jt.idx.KODEMAPEL]).toUpperCase();
+        if (m && kd) map[kd] = m;
+      });
+    }
+  }
+  return map;
+}
+
+// Urutan mapel menurut sheet JADWAL (cadangan bila tidak memakai urutan Rekap Publik)
+function P_urutanJadwal_(ss) {
+  var C = PUB_CFG, out = [], js = ss.getSheetByName(C.SHEET_JADWAL);
+  if (!js || js.getLastRow() < 2) return out;
+  var jt = P_table_(ss, C.SHEET_JADWAL);
+  if (jt.idx.MATAPELAJARAN == null) return out;
+  jt.rows.forEach(function (r) {
+    var m = P_s_(r[jt.idx.MATAPELAJARAN]);
+    if (m) out.push(m);
+  });
+  return out;
+}
+
+function P_mapelPublik_(code, subjects, kodeToMapel) {
+  return kodeToMapel[String(code).toUpperCase()] || P_canonMapel_(subjects[code] || code);
+}
+
+// Data publik -> peta 'digit nopes|kunci mapel' -> {score, mapel}, plus urutan mapel di Rekap Publik
+function P_petaPublik_(eventId) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var data = P_fetch_(eventId), kodeToMapel = P_kodeToMapel_(ss), subjects = {}, urutan = [], peta = {};
+  (data.subjects || []).forEach(function (s) {
+    if (!s || !s.code) return;
+    subjects[s.code] = P_s_(s.name);
+    urutan.push(P_mapelPublik_(s.code, subjects, kodeToMapel));
+  });
+  (data.rows || []).forEach(function (stu) {
+    var d = P_digits_(stu.participant_no), scores = stu.scores || {};
+    Object.keys(scores).forEach(function (code) {
+      var val = scores[code];
+      if (val == null || val === '') return;
+      var skor = Number(val);
+      if (isNaN(skor)) return;
+      var mapel = P_mapelPublik_(code, subjects, kodeToMapel);
+      var key = d + '|' + P_keyMapel_(mapel);
+      if (!peta[key]) peta[key] = { score: skor, mapel: mapel };
+    });
+  });
+  return { peta: peta, urutan: urutan };
+}
+
+// Baca seluruh REKAP (semua kolom) + posisi kolom dari header
+function P_bacaRekap_(ss) {
+  var C = PUB_CFG, sh = ss.getSheetByName(C.SHEET_REKAP);
+  if (!sh || sh.getLastRow() < 2) throw new Error('Sheet ' + C.SHEET_REKAP + ' kosong atau tidak ditemukan.');
+  var nc = Math.max(sh.getLastColumn(), C.REKAP_HEADERS.length);
+  var hdr = sh.getRange(1, 1, 1, nc).getValues()[0].map(P_s_);
+  var idx = P_mk_(hdr);
+  P_need_(idx, ['SCORE', 'NAMALENGKAP', 'NOMORPESERTA', 'KELAS', 'MATAPELAJARAN'], C.SHEET_REKAP);
+  var n = sh.getLastRow() - 1;
+  return { sh: sh, nc: nc, idx: idx, n: n, rows: sh.getRange(2, 1, n, nc).getValues() };
+}
+
+// ---- 3. Download REKAP_SIAP_IMPOR: baris REKAP yang BELUM ada di sistem publik ----
+function toolsDownloadSiapImpor() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var eventId = P_tanyaEvent_(ui);
+    if (!eventId) return;
+    var C = PUB_CFG, ss = SpreadsheetApp.getActiveSpreadsheet();
+    var pub = P_petaPublik_(eventId), rk = P_bacaRekap_(ss), ix = rk.idx;
+    var out = [], total = 0, perMapel = {};
+    rk.rows.forEach(function (r) {
+      if (P_kosong_(r)) return;
+      total++;
+      if (pub.peta[P_digits_(r[ix.NOMORPESERTA]) + '|' + P_keyMapel_(r[ix.MATAPELAJARAN])]) return;
+      out.push(r.slice(0, C.REKAP_HEADERS.length));
+      var m = P_s_(r[ix.MATAPELAJARAN]);
+      perMapel[m] = (perMapel[m] || 0) + 1;
+    });
+    P_writeSheet_(ss, C.REPORT_SIAP_IMPOR, C.REKAP_HEADERS, out);
+    if (!out.length) {
+      ui.alert('REKAP_SIAP_IMPOR', 'Semua ' + total + ' baris REKAP sudah ada di sistem. Tidak ada yang perlu diimpor.', ui.ButtonSet.OK);
+      return;
+    }
+    var sh = ss.getSheetByName(C.REPORT_SIAP_IMPOR);
+    var url = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=csv&gid=' + sh.getSheetId();
+    var rinci = Object.keys(perMapel).sort().map(function (m) { return P_esc_(m) + ': ' + perMapel[m]; }).join('<br>');
+    var html = HtmlService.createHtmlOutput(
+      '<div style="font-family:Arial,sans-serif;font-size:13px">' +
+      '<p><b>' + out.length + '</b> dari ' + total + ' baris REKAP belum ada di sistem (sheet <b>' + C.REPORT_SIAP_IMPOR + '</b>).</p>' +
+      '<p>' + rinci + '</p>' +
+      '<p><a href="' + url + '" target="_blank">Download CSV ' + C.REPORT_SIAP_IMPOR + '</a></p></div>'
+    ).setWidth(420).setHeight(260);
+    ui.showModalDialog(html, 'Download ' + C.REPORT_SIAP_IMPOR);
+  } catch (err) {
+    ui.alert('Gagal', (err && err.message) || String(err), ui.ButtonSet.OK);
+  }
+}
+
+// ---- 4. Update Skor dari sistem ----
+// <= SKOR_ABAIKAN: abaikan (pembulatan). Antara SKOR_ABAIKAN dan SKOR_JAUH, atau Score kosong: isi dari sistem.
+// > SKOR_JAUH: tidak ditimpa, dilaporkan di sheet Beda_Skor.
+function toolsUpdateSkor() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var eventId = P_tanyaEvent_(ui);
+    if (!eventId) return;
+    var C = PUB_CFG, ss = SpreadsheetApp.getActiveSpreadsheet();
+    var pub = P_petaPublik_(eventId), rk = P_bacaRekap_(ss), ix = rk.idx;
+    var rumus = rk.sh.getRange(2, ix.SCORE + 1, rk.n, 1).getFormulas();
+    var upd = [], jauh = [], abaikan = 0, tanpaSistem = 0, lewatRumus = 0, total = 0;
+    rk.rows.forEach(function (r, i) {
+      if (P_kosong_(r)) return;
+      total++;
+      var p = pub.peta[P_digits_(r[ix.NOMORPESERTA]) + '|' + P_keyMapel_(r[ix.MATAPELAJARAN])];
+      if (!p) { tanpaSistem++; return; }
+      var lama = P_skorNum_(r[ix.SCORE]);
+      if (lama !== null) {
+        var sel = Math.abs(lama - p.score);
+        if (sel <= C.SKOR_ABAIKAN) { abaikan++; return; }
+        if (sel > C.SKOR_JAUH) {
+          jauh.push([P_s_(r[ix.NOMORPESERTA]), P_s_(r[ix.NAMALENGKAP]), P_s_(r[ix.KELAS]), P_s_(r[ix.MATAPELAJARAN]), lama, p.score, Math.round(sel * 100) / 100, i + 2]);
+          return;
+        }
+      }
+      if (rumus[i][0] !== '') { lewatRumus++; return; }
+      upd.push({ i: i, baru: p.score });
+    });
+    jauh.sort(function (a, b) { return b[6] - a[6]; });
+    if (jauh.length || ss.getSheetByName(C.REPORT_BEDA_SKOR)) {
+      P_writeSheet_(ss, C.REPORT_BEDA_SKOR, ['Nomor Peserta', 'Nama', 'Kelas', 'Mata Pelajaran', 'Score REKAP', 'Score Sistem', 'Selisih', 'Baris REKAP'], jauh);
+    }
+    var ringkas = 'Baris REKAP dicek: ' + total + '\nTidak ada di sistem: ' + tanpaSistem + '\nSelisih kecil/pembulatan (diabaikan): ' + abaikan +
+      '\nAkan diperbarui/diisi: ' + upd.length + '\nTerlalu jauh (> ' + C.SKOR_JAUH + ', tidak ditimpa): ' + jauh.length +
+      (lewatRumus ? '\nDilewati karena Score berupa rumus: ' + lewatRumus : '') +
+      (jauh.length ? '\n\nLaporan: sheet ' + C.REPORT_BEDA_SKOR : '');
+    if (!upd.length) { ui.alert('Update Skor', ringkas + '\n\nTidak ada yang diperbarui.', ui.ButtonSet.OK); return; }
+    if (ui.alert('Konfirmasi update skor', ringkas + '\n\nLanjutkan memperbarui ' + upd.length + ' Score di REKAP?', ui.ButtonSet.YES_NO) !== ui.Button.YES) {
+      ui.alert('Dibatalkan', 'REKAP tidak diubah.' + (jauh.length ? '\nLaporan ' + C.REPORT_BEDA_SKOR + ' tetap dibuat.' : ''), ui.ButtonSet.OK);
+      return;
+    }
+    var lock = LockService.getScriptLock();
+    lock.waitLock(60000);
+    try {
+      var col = rk.rows.map(function (r, i) { return [rumus[i][0] !== '' ? rumus[i][0] : r[ix.SCORE]]; });
+      upd.forEach(function (u) { col[u.i][0] = u.baru; });
+      rk.sh.getRange(2, ix.SCORE + 1, rk.n, 1).setValues(col);
+      SpreadsheetApp.flush();
+    } finally { try { lock.releaseLock(); } catch (e) {} }
+    ui.alert('Selesai', 'Score diperbarui: ' + upd.length + ' baris.' + (jauh.length ? '\nBeda terlalu jauh: ' + jauh.length + ' (lihat sheet ' + C.REPORT_BEDA_SKOR + ').' : ''), ui.ButtonSet.OK);
+  } catch (err) {
+    ui.alert('Gagal', (err && err.message) || String(err), ui.ButtonSet.OK);
+  }
+}
+
+// ---- 5. Rapikan_Rekap: sortir Mapel (urutan Rekap Publik) - Nama - Kelas ----
+function toolsRapikanRekap() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var resp = ui.prompt('Rapikan_Rekap', 'Tempel URL halaman publik agar urutan mapel mengikuti Rekap Publik.\nKosongkan lalu OK untuk memakai urutan sheet JADWAL.', ui.ButtonSet.OK_CANCEL);
+    if (resp.getSelectedButton() !== ui.Button.OK) return;
+    var teks = P_s_(resp.getResponseText()), urutan, sumber;
+    if (teks) {
+      var eventId = P_ambilEventId_(teks);
+      if (!eventId) { ui.alert('Link tidak valid', 'URL harus memuat ?event=<UUID>.', ui.ButtonSet.OK); return; }
+      urutan = P_petaPublik_(eventId).urutan;
+      sumber = 'Rekap Publik';
+    } else {
+      urutan = P_urutanJadwal_(ss);
+      sumber = 'JADWAL';
+    }
+    var rank = {};
+    urutan.forEach(function (m, i) { var k = P_keyMapel_(m); if (rank[k] == null) rank[k] = i; });
+    var rk = P_bacaRekap_(ss), ix = rk.idx;
+    var rumus = rk.sh.getRange(2, 1, rk.n, rk.nc).getFormulas();
+    var adaRumus = rumus.some(function (r) { return r.some(function (f) { return f !== ''; }); });
+    if (adaRumus) {
+      ui.alert('Dibatalkan', 'REKAP berisi rumus. Pengurutan lewat script akan mengubah rumus menjadi nilai. REKAP tidak diubah.', ui.ButtonSet.OK);
+      return;
+    }
+    var data = [], kosong = 0, tidakDikenal = 0;
+    rk.rows.forEach(function (r, i) {
+      if (P_kosong_(r)) { kosong++; return; }
+      var mk = P_keyMapel_(r[ix.MATAPELAJARAN]);
+      var rn = rank[mk] != null ? rank[mk] : 9999;
+      if (rn === 9999) tidakDikenal++;
+      data.push({ r: r, i: i, rk: rn, mk: mk, nama: P_txt_(r[ix.NAMALENGKAP]), kls: P_txt_(r[ix.KELAS]) });
+    });
+    data.sort(function (a, b) {
+      if (a.rk !== b.rk) return a.rk - b.rk;
+      if (a.mk !== b.mk) return a.mk < b.mk ? -1 : 1;
+      if (a.nama !== b.nama) return a.nama < b.nama ? -1 : 1;
+      if (a.kls !== b.kls) return a.kls < b.kls ? -1 : 1;
+      return a.i - b.i;
+    });
+    var msg = 'Urutkan ' + data.length + ' baris REKAP berdasarkan Mapel (urutan ' + sumber + ') - Nama - Kelas?' +
+      (tidakDikenal ? '\n' + tidakDikenal + ' baris bermapel di luar urutan ditaruh paling bawah.' : '') +
+      '\nIsi baris tidak diubah, hanya posisinya.';
+    if (ui.alert('Konfirmasi Rapikan_Rekap', msg, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+    var out = data.map(function (d) { return d.r; });
+    for (var k = 0; k < kosong; k++) {
+      var b = [];
+      for (var c = 0; c < rk.nc; c++) b.push('');
+      out.push(b);
+    }
+    var lock = LockService.getScriptLock();
+    lock.waitLock(60000);
+    try {
+      rk.sh.getRange(2, 1, out.length, rk.nc).setValues(out);
+      SpreadsheetApp.flush();
+    } finally { try { lock.releaseLock(); } catch (e) {} }
+    ui.alert('Selesai', 'REKAP dirapikan: ' + data.length + ' baris (urutan mapel: ' + sumber + ').', ui.ButtonSet.OK);
+  } catch (err) {
+    ui.alert('Gagal', (err && err.message) || String(err), ui.ButtonSet.OK);
+  }
+}
+
 // ================= orkestrasi =================
 function P_jalankan_(doImport) {
   var ui = SpreadsheetApp.getUi();
@@ -335,7 +589,7 @@ function P_jalankan_(doImport) {
       (doImport ? 'Diimpor ke REKAP: ' : 'Siap impor (simulasi): ') + res.rows.length + ' nilai baru.\n' +
       'Duplikat dilewati: ' + res.duplikat.length + ' | Tanpa data peserta: ' + res.tanpaPeserta.length +
       (res.mapelAsing.length ? '\nPERINGATAN mapel tidak ada di JADWAL: ' + res.mapelAsing.join(', ') : '') +
-      '\n\nLaporan: ' + [PUB_CFG.REPORT_LAPORAN, PUB_CFG.REPORT_BARU, PUB_CFG.REPORT_TANPA_PESERTA].join(', '),
+      '\n\nLaporan: ' + [PUB_CFG.REPORT_LAPORAN, PUB_CFG.REPORT_BARU].join(', '),
       ui.ButtonSet.OK);
   } catch (err) {
     ui.alert('Gagal', (err && err.message) || String(err), ui.ButtonSet.OK);
