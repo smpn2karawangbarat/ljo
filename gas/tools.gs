@@ -40,7 +40,7 @@ function onOpen() {
     .addItem('3. Download REKAP_SIAP_IMPOR (belum ada di sistem)', 'toolsDownloadSiapImpor')
     .addItem('4. Update Skor dari Sistem', 'toolsUpdateSkor')
     .addItem('5. Rapikan_Rekap (urut Mapel-Nama-Kelas)', 'toolsRapikanRekap')
-    .addItem('6. Rekap_SIAP_IMPOR_Beda_Skor (ambil skor terbesar)', 'toolsSiapImporBedaSkor')
+    .addItem('6. Rekap_SIAP_IMPOR_Beda_Skor (REKAP lebih besar dari Publik)', 'toolsSiapImporBedaSkor')
     .addSeparator()
     .addItem('Hapus sheet laporan publik', 'toolsHapusLaporanPublik')
     .addToUi();
@@ -563,7 +563,8 @@ function toolsRapikanRekap() {
   }
 }
 
-// ---- 6. Rekap_SIAP_IMPOR_Beda_Skor: selisih > SKOR_JAUH, Score = yang lebih besar (REKAP vs Publik) ----
+// ---- 6. Rekap_SIAP_IMPOR_Beda_Skor: baris dengan Score REKAP > Score Publik (selisih > SKOR_JAUH).
+// Sumber untuk diimpor ke sistem publik. Score REKAP dipakai apa adanya; sheet REKAP TIDAK diubah. ----
 function toolsSiapImporBedaSkor() {
   var ui = SpreadsheetApp.getUi();
   try {
@@ -571,44 +572,28 @@ function toolsSiapImporBedaSkor() {
     if (!eventId) return;
     var C = PUB_CFG, ss = SpreadsheetApp.getActiveSpreadsheet();
     var pub = P_petaPublik_(eventId), rk = P_bacaRekap_(ss), ix = rk.idx;
-    var rumus = rk.sh.getRange(2, ix.SCORE + 1, rk.n, 1).getFormulas();
-    var out = [], upd = [], rekapLebihBesar = 0, publikLebihBesar = 0, lewatRumus = 0;
+    var out = [], publikLebihBesar = 0, selisihKecil = 0;
     rk.rows.forEach(function (r, i) {
       if (P_kosong_(r)) return;
       var p = pub.peta[P_digits_(r[ix.NOMORPESERTA]) + '|' + P_keyMapel_(r[ix.MATAPELAJARAN])];
       if (!p) return;
       var lama = P_skorNum_(r[ix.SCORE]);
       if (lama === null) return;
-      if (Math.abs(lama - p.score) <= C.SKOR_JAUH) return;
-      var maks = Math.max(lama, p.score);
+      var sel = lama - p.score;
+      if (Math.abs(sel) <= C.SKOR_JAUH) { selisihKecil++; return; }
+      if (sel < 0) { publikLebihBesar++; return; }   // Publik sudah lebih besar: tidak perlu diimpor
       var row = r.slice(0, C.REKAP_HEADERS.length);
-      row[ix.SCORE] = maks;
-      row.push(lama, p.score, i + 2);
+      row.push(p.score, Math.round(sel * 100) / 100, i + 2);
       out.push(row);
-      if (p.score > lama) {
-        publikLebihBesar++;
-        if (rumus[i][0] !== '') lewatRumus++; else upd.push({ i: i, baru: p.score });
-      } else rekapLebihBesar++;
     });
-    P_writeSheet_(ss, C.REPORT_SIAP_BEDA, C.REKAP_HEADERS.concat(['Score REKAP lama', 'Score Publik', 'Baris REKAP']), out);
-    var ringkas = 'Selisih > ' + C.SKOR_JAUH + ': ' + out.length + ' baris (sheet ' + C.REPORT_SIAP_BEDA + ', Score = yang terbesar).' +
-      '\nScore REKAP sudah lebih besar (tidak diubah): ' + rekapLebihBesar +
-      '\nScore Publik lebih besar (REKAP akan dinaikkan): ' + upd.length +
-      (lewatRumus ? '\nDilewati karena Score berupa rumus: ' + lewatRumus : '');
-    if (!upd.length) { ui.alert('Rekap_SIAP_IMPOR_Beda_Skor', ringkas + '\n\nREKAP tidak perlu diubah.', ui.ButtonSet.OK); return; }
-    if (ui.alert('Konfirmasi', ringkas + '\n\nNaikkan ' + upd.length + ' Score di REKAP ke skor Publik?', ui.ButtonSet.YES_NO) !== ui.Button.YES) {
-      ui.alert('Dibatalkan', 'REKAP tidak diubah. Sheet ' + C.REPORT_SIAP_BEDA + ' tetap dibuat.', ui.ButtonSet.OK);
-      return;
-    }
-    var lock = LockService.getScriptLock();
-    lock.waitLock(60000);
-    try {
-      var col = rk.rows.map(function (r, i) { return [rumus[i][0] !== '' ? rumus[i][0] : r[ix.SCORE]]; });
-      upd.forEach(function (u) { col[u.i][0] = u.baru; });
-      rk.sh.getRange(2, ix.SCORE + 1, rk.n, 1).setValues(col);
-      SpreadsheetApp.flush();
-    } finally { try { lock.releaseLock(); } catch (e) {} }
-    ui.alert('Selesai', 'Score REKAP dinaikkan: ' + upd.length + ' baris. Sheet ' + C.REPORT_SIAP_BEDA + ' berisi ' + out.length + ' baris.', ui.ButtonSet.OK);
+    var kSel = C.REKAP_HEADERS.length + 1;
+    out.sort(function (a, b) { return b[kSel] - a[kSel]; });
+    P_writeSheet_(ss, C.REPORT_SIAP_BEDA, C.REKAP_HEADERS.concat(['Score Publik', 'Selisih (REKAP - Publik)', 'Baris REKAP']), out);
+    ui.alert('Rekap_SIAP_IMPOR_Beda_Skor',
+      'Score REKAP lebih besar dari Publik (selisih > ' + C.SKOR_JAUH + '): ' + out.length + ' baris -> sheet ' + C.REPORT_SIAP_BEDA + ' (siap diimpor ke sistem).' +
+      '\nScore Publik lebih besar (tidak diimpor): ' + publikLebihBesar +
+      '\nSelisih kecil (<= ' + C.SKOR_JAUH + '): ' + selisihKecil +
+      '\n\nSheet REKAP tidak diubah.', ui.ButtonSet.OK);
   } catch (err) {
     ui.alert('Gagal', (err && err.message) || String(err), ui.ButtonSet.OK);
   }
