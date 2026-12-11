@@ -162,7 +162,7 @@ var API_ACTIONS_ = {
   getSiswa: function (a) { return getSiswa(a[0], a[1]); },
   searchSiswa: function (a) { return searchSiswa(a[0], a[1], a[2]); },
   getDetailLengkap: function (a) { return getDetailLengkap(a[0]); },
-  mulaiUjian: function (a) { return mulaiUjian(a[0], a[1]); },
+  mulaiUjian: function (a) { return mulaiUjian(a[0], a[1], a[2]); },
   saveProgress: function (a) { return saveProgress(a[0], a[1], a[2], a[3]); },
   submitUjian: function (a) { return submitUjian(a[0], a[1], a[2], a[3]); },
   getRekapPublik: function (a) { return getRekapPublik(); }
@@ -228,7 +228,7 @@ function cleanPetunjukLine_(s) {
 
 function getKelasInfo() {
   var cache = CacheService.getScriptCache();
-  var cached = cache.get('LJO_KELAS_INFO');
+  var cached = cache.get('LJO_KELAS_INFO_V2');
   if (cached) {
     return JSON.parse(cached);
   }
@@ -240,7 +240,7 @@ function getKelasInfo() {
     if (!val) return { kelasList: [] };
     var list = String(val).split('|').map(function(s) { return s.trim(); }).filter(function(s) { return s !== ''; });
     var result = { kelasList: list };
-    cache.put('LJO_KELAS_INFO', JSON.stringify(result), 1800); // 30 menit
+    cache.put('LJO_KELAS_INFO_V2', JSON.stringify(result), 1800); // 30 menit
     return result;
   } catch (e) {
     return { kelasList: [], error: e.message };
@@ -249,7 +249,7 @@ function getKelasInfo() {
 
 function getInfo() {
   var cache = CacheService.getScriptCache();
-  var cached = cache.get('LJO_INFO');
+  var cached = cache.get('LJO_INFO_V2');
   if (cached) {
     return JSON.parse(cached);
   }
@@ -264,12 +264,13 @@ function getInfo() {
     frontendDocs: true,
     frontendGas: true,
     cekRekapKirim: true,
-    cekRekapNilai: true
+    cekRekapNilai: true,
+    pinSiswa: true
   };
   try {
     var sh = ss_().getSheetByName(CONFIG.SHEET.INFO);
     if (!sh) {
-      cache.put('LJO_INFO', JSON.stringify(out), 60);
+      cache.put('LJO_INFO_V2', JSON.stringify(out), 60);
       return out;
     }
     var m = readInfoMap_(sh);
@@ -309,6 +310,7 @@ function getInfo() {
     out.frontendGas = infoToggle_(infoFind_(m, /(fronted|frontend).*gas/));
     out.cekRekapKirim = infoToggle_(infoFind_(m, /^cek rekap kirim/));
     out.cekRekapNilai = infoToggle_(infoFind_(m, /^cek rekap nilai/));
+    out.pinSiswa = infoToggle_(infoFind_(m, /^pin/));
     // Petunjuk: satu sel, tiap baris dipisah Ctrl+Enter (newline).
     e = infoFind_(m, /^petunjuk/);
     if (e) {
@@ -316,7 +318,7 @@ function getInfo() {
       if (lines.length) out.petunjuk = lines;
     }
   } catch (err) { /* fallback */ }
-  cache.put('LJO_INFO', JSON.stringify(out), 60); // 1 menit agar perubahan sheet cepat terbaca
+  cache.put('LJO_INFO_V2', JSON.stringify(out), 60); // 1 menit agar perubahan sheet cepat terbaca
   return out;
 }
 
@@ -344,7 +346,8 @@ function pesertaCtx_() {
     ttl: findCol_(H, ['TTL']),
     ruang: findCol_(H, ['RUANG']),
     nopes: findCol_(H, ['NO-PESERTA', 'NO PESERTA', 'NO_PESERTA', 'NO.PESERTA']),
-    agama: findCol_(H, ['AGAMA'])
+    agama: findCol_(H, ['AGAMA']),
+    lahir: findCol_(H, ['LAHIR', 'Lahir', 'TGL LAHIR', 'TGL_LAHIR'])
   };
   var miss = [];
   if (idx.nama < 0) miss.push('NAMA');
@@ -822,14 +825,77 @@ function getDetailLengkap(nopes) {
   };
 }
 
+// ========== PIN siswa ==========
+// PIN = tanggal lahir kolom LAHIR (DATA-PESERTA) format DDMMYYYY. Diperiksa di server; LAHIR tidak pernah dikirim ke browser.
+function pinFromLahir_(v) {
+  if (v == null || v === '') return '';
+  if (typeof v === 'number' && v >= 1000000) {
+    var ds = String(Math.round(v));
+    while (ds.length < 8) ds = '0' + ds;
+    return ds.length === 8 ? ds : '';
+  }
+  if (typeof v === 'string') {
+    var t = v.trim();
+    var iso = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+    if (iso) return pad2_(parseInt(iso[3], 10)) + pad2_(parseInt(iso[2], 10)) + iso[1];
+    var digits = t.replace(/\D/g, '');
+    if (/^\d{8}$/.test(t)) return t;
+    if (digits.length === 8 && !/[-\/.]/.test(t)) return digits;
+  }
+  var d = toDate_(v);
+  if (!d) return '';
+  return pad2_(d.getDate()) + pad2_(d.getMonth() + 1) + d.getFullYear();
+}
+
+var PIN_MAX_SALAH_ = 5;
+var PIN_KUNCI_DETIK_ = 300;
+
+// Mengembalikan null bila PIN benar (atau fitur PIN Off); selain itu objek error.
+function cekPin_(nopes, pin) {
+  if (getInfo().pinSiswa === false) return null;
+  var cache = CacheService.getScriptCache();
+  var lockKey = 'LJO_PINFAIL_' + norm_(nopes);
+  var fails = Number(cache.get(lockKey) || 0);
+  if (fails >= PIN_MAX_SALAH_) {
+    return { error: 'pinlock', message: 'PIN salah terlalu sering. Coba lagi dalam 5 menit.' };
+  }
+  var ctx = pesertaCtx_();
+  if (ctx.idx.lahir < 0) {
+    return { error: 'pinmissing', message: 'Kolom LAHIR belum ada di DATA-PESERTA. Hubungi pengawas.' };
+  }
+  var target = norm_(nopes), expected = '', found = false;
+  for (var i = 0; i < ctx.t.rows.length; i++) {
+    if (norm_(ctx.t.rows[i][ctx.idx.nopes]) === target) {
+      expected = pinFromLahir_(ctx.t.rows[i][ctx.idx.lahir]);
+      found = true;
+      break;
+    }
+  }
+  if (!found) return { error: 'notfound', message: 'Siswa tidak ditemukan.' };
+  if (!expected) {
+    return { error: 'pinmissing', message: 'Tanggal lahir Anda belum terisi di data. Hubungi pengawas.' };
+  }
+  var given = String(pin == null ? '' : pin).replace(/\D/g, '');
+  if (given !== expected) {
+    cache.put(lockKey, String(fails + 1), PIN_KUNCI_DETIK_);
+    return { error: 'pin', message: 'PIN salah. PIN adalah tanggal lahir Anda format DDMMYYYY.' };
+  }
+  cache.remove(lockKey);
+  return null;
+}
+
 // ========== Ujian ==========
-function mulaiUjian(nopes, mapelIndex) {
+function mulaiUjian(nopes, mapelIndex, pin) {
   var siswa = getSiswaByNopes_(nopes);
   if (!siswa) return { error: 'notfound', message: 'Siswa tidak ditemukan.' };
   var jadwal = getJadwal();
   var j = null;
   for (var i = 0; i < jadwal.length; i++) if (jadwal[i].index === mapelIndex) { j = jadwal[i]; break; }
   if (!j) return { error: 'notfound', message: 'Jadwal tidak ditemukan.' };
+
+  // PIN siswa (tanggal lahir DDMMYYYY): berlaku untuk Kerjakan dan Lanjutkan.
+  var pinErr = cekPin_(nopes, pin);
+  if (pinErr) return pinErr;
 
   var submitted = getSubmittedMapels_(nopes);
   if (submitted[j.mapel]) {

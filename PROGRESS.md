@@ -2,7 +2,7 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 10 (LJO V.2.7 - INFO tabel + flag, deployment @17).
+Terakhir diperbarui: Sesi 10 (LJO V.2.8 - PIN siswa, deployment @NN).
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
@@ -186,6 +186,21 @@ Perubahan:
 - Link langsung di GAS: tidak berfungsi karena halaman GAS berjalan di iframe sandbox (googleusercontent), sehingga `location.hash` URL luar tidak terbaca. Opsi nanti (DITUNDA): parameter query `?nopes=...` dibaca `doGet` lalu diteruskan ke halaman.
 
 Deploy: @17 (ID sama).
+
+### Sesi 10b - LJO V.2.8 (PIN siswa)
+Permintaan user: PIN keamanan saat siswa klik Kerjakan/Lanjutkan, referensi tanggal lahir kolom P `LAHIR` format `DDMMYYYY`.
+- `gas/Kode.js`: kolom `LAHIR` dibaca di `pesertaCtx_`; `pinFromLahir_` menormalkan ke DDMMYYYY; `cekPin_` dipanggil di `mulaiUjian(nopes, mapelIndex, pin)` (berlaku Kerjakan dan Lanjutkan). Kunci 5x salah / 5 menit lewat CacheService (`LJO_PINFAIL_<nopes>`). Saklar INFO `PIN Siswa:` On/Off (default On).
+- `docs/app.js` dan `gas/Index.html`: dialog PIN (`pinDialog_`), PIN hanya di memori (`state.pin`), `goExam` tanpa PIN dialihkan ke profil.
+- Perbaikan terkait: kunci cache diganti `LJO_INFO_V2` dan `LJO_KELAS_INFO_V2` agar cache lama (baris tetap) tidak terbaca kode baru.
+- Catatan: `getDetailLengkap` (profil) belum meminta PIN; PIN hanya melindungi mulai/lanjut ujian.
+
+Deploy: @NN (ID sama).
+
+### Sesi 10c - LJO V.2 Implementasi PIN (penyempurnaan)
+- `gas/Kode.js`: `pinFromLahir_` kini juga membaca teks tahun-di-depan dengan pemisah `-`, `/` atau `.` (contoh `2014-07-17`, `2014/07/17`, `2014.7.5` menjadi `17072014`, `17072014`, `05072014`).
+- `docs/app.js` dan `gas/Index.html`: dialog PIN diberi checkbox "Tampilkan PIN" (kolom beralih `password`/`text`) supaya siswa tidak salah ketik dan menghabiskan jatah 5 percobaan.
+
+Deploy: @NN (ID sama).
 
 ## 4. Keputusan Desain Penting
 

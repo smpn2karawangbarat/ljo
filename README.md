@@ -144,6 +144,7 @@ NO-PESERTA | TK | Pararel | TL | LAHIR | AGAMA | Photo | AKHIR | MEJA | Urut
 | `EMAIL_BELAJAR` | Email ke REKAP | `EMAIL_BELAJAR`, `EMAIL BELAJAR`, `EMAIL` |
 | `NO-PESERTA` | Identitas (URL + REKAP) | `NO-PESERTA`, `NO PESERTA`, `NO_PESERTA`, `NO.PESERTA` |
 | `NIPD`,`NISN`,`L/P`,`TTL`,`RUANG`,`AGAMA` | Info Detail | nama sama |
+| `LAHIR` | PIN siswa (tanggal lahir, format `DDMMYYYY`) | `LAHIR`, `Lahir`, `TGL LAHIR` |
 
 Format `KLS`: `7.A`..`7.J`, `8.A`..`8.J`, `9.A`..`9.J`. Tingkat diturunkan otomatis.
 
@@ -183,6 +184,7 @@ Tabel Key/Value/Satuan. Baris 1 = header (`Key | Value | Satuan`). Nilai dicari 
 | Fronted \ljo\gas: | `Aktif` / `Tidak` | | `Aktif` |
 | Cek Rekap Kirim: | `On` / `Off` | | `On` |
 | Cek Rekap Nilai: | `On` / `Off` | | `Off` |
+| PIN Siswa: | `On` / `Off` (baris tidak ada = On) | | `On` |
 
 Nilai nonaktif: tidak, false, 0, no, nonaktif, mati, off (tidak peka huruf besar/kecil). Label yang tidak ada dianggap AKTIF. Cache `getInfo()` 60 detik.
 
@@ -191,6 +193,8 @@ Nilai nonaktif: tidak, false, 0, no, nonaktif, mati, off (tidak peka huruf besar
 **Frontend:** `Fronted \ljo\docs` / `gas` = `Tidak` -> frontend tersebut menampilkan pesan "Halaman Ini Dinonaktifkan". Bisa salah satu atau keduanya. (Backend `/exec` tetap hidup.)
 
 **Cek Rekap:** `Cek Rekap Kirim` / `Cek Rekap Nilai` = `Off` -> data terkait TIDAK dikirim oleh `getRekapPublik`, tab disembunyikan; bila keduanya Off, tombol REKAP PSAS disembunyikan.
+
+**PIN siswa (V.2.8):** saat tombol Kerjakan/Lanjutkan diklik, siswa memasukkan PIN = tanggal lahir kolom `LAHIR` di DATA-PESERTA, format `DDMMYYYY` (nilai boleh berupa tanggal Sheets, teks `15-03-2010`, `2010-03-15`, `2010/03/15`, `2010.3.15`, atau `15032010`). Dialog PIN memuat petunjuk format dan checkbox "Tampilkan PIN" agar siswa tidak salah ketik. Diperiksa di SERVER (`cekPin_` di `mulaiUjian`); tanggal lahir tidak pernah dikirim ke browser. 5 kali salah -> dikunci 5 menit per siswa. Baris `PIN Siswa: Off` mematikan fitur. Halaman `#/ujian/...` yang dibuka langsung tanpa PIN dialihkan ke profil siswa. `submitUjian` dan `saveProgress` tidak meminta PIN agar jawaban tidak hilang.
 
 **Satuan toleransi:** `Menit` (x1), `Jam` (x60), `Hari` (x1440). Jika nilai Toleransi kosong/tidak valid -> fallback `CONFIG.TOLERANCE_MINUTES` (120 menit).
 

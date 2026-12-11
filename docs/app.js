@@ -13,7 +13,8 @@
     searchPage: 1,
     searchLimit: 5,
     isSearching: false,
-    allKelasList: []
+    allKelasList: [],
+    pin: ''
   };
 
   function $(id) { return document.getElementById(id); }
@@ -396,9 +397,38 @@
     });
   }
 
-  function startExam(nopes, mid, btn) {
+  // ---------- PIN ----------
+  function pinOn_() { return !(INFO && INFO.pinSiswa === false); }
+  function pinDialog_(onSubmit, onCancel, msg) {
+    var root = $('modalRoot');
+    root.innerHTML = '<div class="modal-back" role="dialog" aria-modal="true"><div class="modal">' +
+      '<h3>Masukkan PIN</h3>' +
+      '<p>PIN adalah tanggal lahir Anda, format <b>DDMMYYYY</b> (contoh: 05032011).</p>' +
+      (msg ? '<p style="color:#b91c1c">' + esc(msg) + '</p>' : '') +
+      '<input type="password" id="pinInput" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="DDMMYYYY" style="width:100%;margin:8px 0;text-align:center;letter-spacing:4px">' +
+      '<label style="display:block;font-size:13px;margin-bottom:8px"><input type="checkbox" id="pinShow"> Tampilkan PIN</label><div class="m-actions"><button class="btn btn-secondary" id="pinCancel">Batal</button><button class="btn btn-primary" id="pinOk">Lanjut</button></div></div></div>';
+    var inp = $('pinInput');
+    function close() { root.innerHTML = ''; }
+    function go() {
+      var v = inp.value.replace(/\D/g, '');
+      if (v.length !== 8) { inp.style.borderColor = '#b91c1c'; return; }
+      close(); onSubmit(v);
+    }
+    $('pinOk').addEventListener('click', go);
+    $('pinCancel').addEventListener('click', function () { close(); if (onCancel) onCancel(); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    $('pinShow').addEventListener('change', function () { inp.type = this.checked ? 'text' : 'password'; inp.focus(); });
+    inp.focus();
+  }
+  function startExam(nopes, mid, btn, msg) {
+    if (!pinOn_()) return startExamPin_(nopes, mid, btn, '');
     if (btn) btn.disabled = true;
-    api('mulaiUjian', [nopes, mid]).then(function (res) {
+    pinDialog_(function (pin) { startExamPin_(nopes, mid, btn, pin); }, function () { if (btn) btn.disabled = false; }, msg);
+  }
+
+  function startExamPin_(nopes, mid, btn, pin) {
+    if (btn) btn.disabled = true;
+    api('mulaiUjian', [nopes, mid, pin]).then(function (res) {
       if (res && res.error) {
         if (res.error === 'submitted') {
           modal({ title: 'Tidak Dapat Dikerjakan', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn' });
@@ -407,6 +437,12 @@
           if (res.hariTanggal) b += '<p class="hint">Jadwal: ' + esc(res.hariTanggal) + (res.waktu ? ', ' + esc(res.waktu) : '') + '</p>';
           else if (res.windowStart) b += '<p class="hint">Jadwal: ' + esc(new Date(res.windowStart).toLocaleString('id-ID')) + ' s/d ' + esc(new Date(res.windowEnd).toLocaleString('id-ID')) + '</p>';
           modal({ title: 'Mapel di Luar Jadwal', bodyHtml: b, icon: '!', iconType: 'warn' });
+        } else if (res.error === 'pin') {
+          if (btn) btn.disabled = false;
+          startExam(nopes, mid, btn, res.message);
+          return;
+        } else if (res.error === 'pinlock' || res.error === 'pinmissing') {
+          modal({ title: 'PIN', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn' });
         } else if (res.error === 'maintenance') {
           modal({ title: 'Aplikasi Sedang Dalam Perbaikan', bodyHtml: '<p>' + esc(res.message) + '</p>', icon: '!', iconType: 'warn' });
         } else {
@@ -415,6 +451,7 @@
         if (btn) btn.disabled = false;
         return;
       }
+      state.pin = pin;
       location.hash = '#/ujian/' + encodeURIComponent(nopes) + '/' + mid;
     }).catch(function (err) {
       modal({ title: 'Gagal', bodyHtml: '<p>' + esc(err.message) + '</p>', icon: 'x', iconType: 'err' });
@@ -424,9 +461,10 @@
 
   // ---------- EXAM ----------
   function goExam(nopes, mid) {
+    if (pinOn_() && !state.pin) { location.replace('#/siswa/' + encodeURIComponent(nopes)); return; }
     setView('exam');
     $('view-exam').innerHTML = '<div class="loading">Menyiapkan ujian...</div>';
-    api('mulaiUjian', [nopes, mid]).then(renderExam).catch(function (err) {
+    api('mulaiUjian', [nopes, mid, state.pin || '']).then(renderExam).catch(function (err) {
       $('view-exam').innerHTML = '<div class="card"><button class="back" id="exBack">&larr; Kembali</button><div class="error">' + esc(err.message) + '</div></div>';
       var b = $('exBack'); if (b) b.addEventListener('click', function () { location.hash = '#/siswa/' + encodeURIComponent(nopes); });
     });
