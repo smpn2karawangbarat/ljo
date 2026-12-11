@@ -2,7 +2,7 @@
 
 Catatan progres, riwayat keputusan, dan handover untuk melanjutkan proyek dengan model AI / developer lain.
 
-Terakhir diperbarui: Sesi 10 (LJO V.2.7 - INFO tabel + flag, deployment @NN).
+Terakhir diperbarui: Sesi 10 (LJO V.2.7 - INFO tabel + flag, deployment @17).
 
 > **PEMBACA BARU (AI/developer): baca dulu `#1.PENTING-BACA-DULU.md`.** Struktur folder terbaru: `gas/` (backend+UI GAS), `docs/` (frontend GitHub Pages, jangan di-rename), `tools-data/` (skrip Python + data siswa, tidak masuk Git).
 
@@ -185,7 +185,7 @@ Perubahan:
 - Akar masalah link langsung: `route()` frontend docs tidak memeriksa `aplikasiAktif` untuk rute `siswa`/`ujian`, dan server hanya memblokir `mulaiUjian`.
 - Link langsung di GAS: tidak berfungsi karena halaman GAS berjalan di iframe sandbox (googleusercontent), sehingga `location.hash` URL luar tidak terbaca. Opsi nanti (DITUNDA): parameter query `?nopes=...` dibaca `doGet` lalu diteruskan ke halaman.
 
-Deploy: @NN (ID sama).
+Deploy: @17 (ID sama).
 
 ## 4. Keputusan Desain Penting
 
